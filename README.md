@@ -1,194 +1,234 @@
-﻿# gaming
+# gaming
 
-Windows terminalinden oyunlarınızı (Steam, Epic, Riot, PSP/PPSSPP ve elle eklenenler) listeler ve başlatır. `gaming` yazmanız yeter; önce bir menü açılmaz, doğrudan oyun listesi gelir. Liste **en çok oynanan** oyundan başlar. Amaç, mümkün olan en kısa meşru yolla oyuna girmektir: bilinen oyun exe’leri, başlatıcı atlama ve sessiz Steam/Epic/Riot. Bu bir DRM aşımı değildir.
+**gaming** is a game launcher for Windows. It brings your games from **Steam**, **Epic Games**, **Riot** (League of Legends / Teamfight Tactics and others), **PSP** (through PPSSPP) and your own **manually added** games into one list, sorted by playtime (most played first). You can open that list from a terminal or from a small **system tray** app, pick a game and it starts.
 
-Çalıştığı yerler: **Hyper, CMD, PowerShell** (ve PATH kullanan diğer terminaller).
+The goal is to get into a game as quickly as possible using legitimate means: known game executables, skipping publisher launchers, and silent Steam / Epic / Riot starts. This is **not** a DRM bypass or a crack.
 
-## Kurulum (bir kez)
+The terminal interface works in **Hyper, CMD, PowerShell** and other terminals that use PATH.
 
-Bu klasörde en kolay yol, **kur.bat** dosyasına çift tıklamaktır (CMD veya PowerShell gerekmez). Aynı işi elden çalıştırmak için:
+> **Language note:** the app's user interface (tray menus, list window, dialogs, terminal list) is currently in **Turkish**. This README quotes each Turkish label and gives its English meaning, for example **Ekle** (Add).
+
+## Features
+
+- One list for Steam, Epic, Riot, PSP and manual games, sorted by playtime.
+- **Tray app** that starts with Windows and waits in the notification area, with no console window.
+- Dark game list window with search, keyboard navigation and double-click to launch.
+- **Number search:** type a number in the search box to jump to that entry.
+- **Add game** dialog with a file picker or a typed/pasted path.
+- **Remove / hide** games from the list, with confirmation, and a way to restore hidden games.
+- Fast, non-blocking launching: games start in the background, the window does not freeze.
+- Launcher windows (Steam, Epic, Riot Client, Rockstar, EA, Ubisoft) are hidden where possible; the game window stays visible.
+- Epic titles Red Dead Redemption 2 and GTA V use the silent Epic launch URI.
+- Riot Client is pre-warmed in the background when a Riot game is installed.
+- PSP games open in PPSSPP in fullscreen.
+- Playtime tracking for Epic, Riot, PSP and manual games (Steam playtime is read from Steam's own records).
+- Command-line interface: `gaming`, `gaming --add`, `gaming --remove`, `gaming --direct`, `gaming --hidden`, `gaming --unhide`.
+
+## Requirements
+
+- **Windows** (Windows 10 or Windows 11).
+- **Windows PowerShell 5.1** (built into Windows) or PowerShell 7 (`pwsh`). The scripts are written for PowerShell 5.1 compatibility.
+- No administrator rights are needed.
+- The games and launchers you want to use (Steam, Epic, Riot, PPSSPP) must be installed; `gaming` only detects them.
+
+## Install
+
+1. Download `gaming-v6.1.zip` from the [Releases](https://github.com/reis622/gaming/releases) page and extract it to a folder.
+2. Double-click **`install.bat`**. It runs `install.ps1` for you (it uses `pwsh` if available, otherwise Windows PowerShell).
+
+Alternatively, run the installer yourself from PowerShell:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-Kurulum şunları yapar (yönetici yetkisi **gerekmez**):
+If you do not want the tray app, add `-NoTray`: `install.ps1 -NoTray`.
 
-1. `%USERPROFILE%\bin` klasörünü yoksa oluşturur.
-2. `gaming.ps1` dosyasını oraya kopyalar.
-3. Aynı klasöre `gaming.cmd` sarmalayıcısını yazar. Sarmalayıcı, varsa `pwsh` kullanır; yoksa `powershell` ile şunu çalıştırır:
+The installer does the following (no administrator rights):
+
+1. Creates `%USERPROFILE%\bin` if it does not exist.
+2. Copies `gaming.ps1` there.
+3. Writes the wrapper `gaming.cmd` into the same folder. The wrapper uses `pwsh` if available, otherwise `powershell`:
 
    `powershell -NoProfile -ExecutionPolicy Bypass -File gaming.ps1 %*`
 
-4. `%USERPROFILE%\bin` yolunu **kullanıcı PATH**’ine ekler (`HKCU\Environment`). Yol zaten varsa tekrar eklenmez.
-5. `gaming-icon.ico` simgesini aynı klasöre kopyalar.
-6. **Tepsi uygulamasını** kurar: `gaming-tray.vbs` yazar, `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` altına `gaming-tray` kaydını ekler (Windows ile otomatik açılır) ve tepsiyi hemen başlatır. Tepsi istemiyorsanız: `install.ps1 -NoTray`.
+4. Adds `%USERPROFILE%\bin` to your **user PATH** (`HKCU\Environment`). If it is already there, it is not added again.
+5. Copies `gaming-icon.ico` to the same folder.
+6. Sets up the **tray app**: writes `gaming-tray.vbs`, adds the `gaming-tray` entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (so it starts with Windows) and starts the tray right away.
 
-Ardından **yeni bir terminal** açın ve yazın:
+Then open a **new terminal** and type:
 
 ```text
 gaming
 ```
 
-Açık kalan pencerelerde PATH henüz güncellenmemiş olabilir.
+Terminals that were already open may not see the updated PATH yet.
 
-Kurulu bir kopyayı güncellemek için `install.ps1` dosyasını **yeniden çalıştırmanız yeter**. Script `%USERPROFILE%\bin` altına yeniden kopyalanır (açık tepsi önce kapatılır, sonra yenisi başlar); PATH kaydı yinelenmez, oyun listeniz ve süre kayıtları (`%APPDATA%\gaming`) durur.
+To update an installed copy, just run the installer again. The scripts are copied to `%USERPROFILE%\bin` again (a running tray is closed first, then restarted); the PATH entry is not duplicated, and your game list and playtime records (`%APPDATA%\gaming`) are kept.
 
-## Tepsi uygulaması (yeni)
+## Tray app
 
-Windows açılınca `gaming`, **konsol penceresi açmadan** sağ alttaki bildirim alanında (tepside) bekler.
+When Windows starts, `gaming` waits in the notification area (system tray) at the bottom right, **without opening a console window**.
 
-- **Sol tık:** koyu renkli oyun listesi açılır. Üstte arama kutusu (“Ara…”), altında `#`, Oyun, Kaynak, Süre sütunları; seçili satırda ▶, açık oyunlarda `● açık` görünür.
-  - **Enter** seçili oyunu başlatır (liste kapanır, tepsi çalışmaya devam eder), **Esc** listeyi gizler. ↑ ↓ ile seçilir, yazınca liste süzülür; çift tık da başlatır.
-  - **Numara ile arama (v6.1):** arama kutusuna bir sayı yazarsanız (örn. `2`), süzülmemiş tam listedeki **2 numaralı oyun en üstte gelir ve seçilir**; Enter hemen başlatır. Adında o rakamlar geçen oyunlar ondan sonra gelir. Listede olmayan bir sayı (örn. `99`) normal ad araması olarak çalışır. `#` sütunu her zaman tam listedeki sıradır.
-  - Altta **Ekle / Yenile / Sil / Kapat** düğmeleri var.
-  - **Silme (v6.1):** **Sil** düğmesi, **Delete** tuşu (arama kutusunda silinecek metin yokken) veya satıra **sağ tık → Sil** (sağ tık menüsünde **Başlat** da var). Önce “<ad> listeden silinsin mi?” diye sorulur. Elle eklenen oyun `config.json`’dan silinir (`--remove` ile aynı). Steam/Epic/Riot/PSP gibi **otomatik bulunan** oyunlar yenilemede geri geleceği için `%APPDATA%\gaming\hidden.json` dosyasına yazılıp gizlenir. **Oyun dosyalarına hiçbir zaman dokunulmaz.**
-  - **Geri getirme:** tepsi menüsünde **Gizlenenleri göster…** (oyunları seçip *Geri getir*) ya da komut satırında `gaming --hidden` ve `gaming --unhide <numara|ad|hepsi>`.
-- **Sağ tık menüsü (tepsi simgesi):** Oyun listesini aç · Ekle… · Gizlenenleri göster… · Windows ile başlat (açık/kapalı, işaretli) · Çıkış. Listeyi yenilemek için liste penceresindeki **Yenile** düğmesini kullanın.
-- **Ekle…** “Oyun ekle” penceresini açar: *Dosya yolu* kutusuna yolu yazabilir/yapıştırabilir ya da **Gözat…** ile Windows dosya seçicisini (`*.exe; *.lnk; *.iso; *.cso; *.chd`) kullanabilirsiniz. İsteğe bağlı *Oyun adı* boşsa dosya adından üretilir. Yol yazarken “✓ Dosya bulundu” / “✗ Yol bulunamadı” gösterilir. Kayıt kuralları `gaming --add` ile aynıdır (aynı ad / aynı yol iki kez eklenmez).
-- Aynı anda **tek kopya** çalışır; ikinci kez açılırsa mevcut tepsinin listesini öne getirir.
-- Oyun başlatma, v5 ile **aynı mantıktır**: Epic’te RDR2/GTA V için sessiz URI, Riot ön ısıtma ve doğrudan başlatma, PPSSPP `--fullscreen`, launcher atlama/gizleme, süre izleme. Başlatma ve liste yükleme **arka planda** yapılır; pencere donmaz. Hata olursa bildirim balonu çıkar; ayrıntı `%APPDATA%\gaming\tray.log` dosyasındadır.
-- Tepsi açılırken (v5 kuralı) Riot oyunu kuruluysa ve Riot istemcisi açık değilse istemci gizli ön ısıtılır.
+- **Left-click** opens the dark game list. At the top there is a search box (**Ara…** = Search…). Below it are the columns **#**, **Oyun** (Game), **Kaynak** (Source) and **Süre** (Playtime). The selected row is marked with ▶, and running games are marked `● açık` (running).
+  - **Enter** launches the selected game (the list hides, the tray keeps running). **Esc** hides the list. ↑ ↓ move the selection, typing filters the list, and double-click also launches.
+  - **Number search:** if you type a number, for example `2`, game **#2 of the full, unfiltered list** moves to the top and is selected, so Enter launches it immediately. Games whose names contain those digits follow it. A number that is not in the list (for example `99`) is treated as a normal name search. The **#** column always shows the position in the full list.
+  - At the bottom there are the buttons **Ekle** (Add), **Yenile** (Refresh), **Sil** (Remove) and **Kapat** (Close).
+  - **Removing:** use the **Sil** button, the **Delete** key (when there is no text to delete in the search box), or right-click a row and choose **Sil** (the row menu also has **Başlat** = Launch). You are asked first: **"<name> listeden silinsin mi?"** (Remove <name> from the list?). A manually added game is removed from `config.json` (same as `--remove`). Automatically detected games (Steam / Epic / Riot / PSP) would come back on refresh, so they are stored in `%APPDATA%\gaming\hidden.json` and hidden. **Game files are never deleted.**
+  - **Restoring hidden games:** in the tray menu choose **Gizlenenleri göster…** (Show hidden…), select the games and click **Geri getir** (Restore). From the command line use `gaming --hidden` and `gaming --unhide <number|name|all>`.
+- **Right-click menu of the tray icon:** **Oyun listesini aç** (Open game list) · **Ekle…** (Add…) · **Gizlenenleri göster…** (Show hidden…) · **Windows ile başlat** (Start with Windows, checked = on) · **Çıkış** (Exit). To refresh the list, use the **Yenile** button inside the list window.
+- **Ekle…** opens the **Oyun ekle** (Add game) window. Type or paste a path into the **Dosya yolu** (File path) box, or click **Gözat…** (Browse…) to use the Windows file picker (`*.exe; *.lnk; *.iso; *.cso; *.chd`). The optional **Oyun adı (isteğe bağlı)** (Game name) is taken from the file name if left empty. While you type a path, the window shows **✓ Dosya bulundu** (File found) or **✗ Yol bulunamadı** (Path not found). The same rules as `gaming --add` apply (the same name or the same path is not added twice).
+- Only **one copy** of the tray app runs at a time; starting it again brings the existing tray's list to the front.
+- Launching uses the same logic as the terminal version: the silent Epic URI for RDR2 / GTA V, Riot pre-warm and direct launch, PPSSPP `--fullscreen`, launcher skipping and hiding, and playtime tracking. Loading the list and launching a game run **in the background**, so the window does not freeze. If something fails, a notification balloon appears; details go to `%APPDATA%\gaming\tray.log`.
+- When the tray starts, if a Riot game is installed and the Riot Client is not already running, the client is pre-warmed hidden.
 
-**Simge ve görev çubuğu (v6.1):** pencere simgesi `gaming-icon.ico`’dur; tepsi simgesi sistemin istediği küçük boyutla (16/20/24 px) yüklenir, küçültme yapılmaz. Tepsi başlarken (pencere açılmadan önce) süreç kimliği `reis622.gaming` olarak ayarlanır ve her pencereye kimlik, yeniden başlatma simgesi ve büyük/küçük pencere simgesi atanır; amaç, görev çubuğunda PowerShell simgesi yerine gaming simgesinin görünmesidir. Bu davranış Windows sürümüne göre değişebilir; kesin sonuç gerçek makinede görülmelidir.
+**Icon and taskbar:** the window icon is `gaming-icon.ico`. The tray icon is loaded at the small size the system asks for (16 / 20 / 24 px), so it is not scaled down. At tray start, before any window is created, the process identity is set to `reis622.gaming`, and each window gets that identity, a relaunch icon and large/small window icons. The aim is that the taskbar shows the gaming icon instead of the PowerShell icon. This can depend on the Windows version; the real result needs to be checked on a real machine.
 
-Elle başlatmak (konsolsuz): `wscript //B //Nologo "%USERPROFILE%\bin\gaming-tray.vbs"`. Terminalde görünür çalıştırmak için `gaming --tray`.
+To start the tray by hand without a console: `wscript //B //Nologo "%USERPROFILE%\bin\gaming-tray.vbs"`. To run it visibly in a terminal: `gaming --tray`.
 
-Windows ile başlatmayı menüden açıp kapatabilirsiniz; kapatınca yalnızca `HKCU ... Run\gaming-tray` kaydı silinir.
+Start with Windows can be switched on and off from the tray menu; turning it off only removes the `HKCU ... Run\gaming-tray` entry.
 
-## Kullanım
+## Command line
 
 ```text
-gaming                         Oyun listesini açar, numara veya ad ile başlatır
-gaming --add "C:\Yol\oyun.exe" Elle oyun ekler
-gaming --add "C:\Yol\oyun.exe" --name "Oyun Adı"
-gaming --add "D:\PSP\Oyun.iso"   PSP görüntüsünü ekler (PPSSPP ile açılır)
-gaming --add C:\Games\Ghostrunner 2\Ghostrunner2.exe    Tırnaksız, boşluklu yol da olur
-gaming --tray                  Tepsi uygulamasını bu pencerede çalıştırır
-gaming --remove "Oyun Adı"     Elle eklenen oyunu siler
-gaming --remove 3              Listedeki 3 numaralı elle eklenen oyunu siler
-gaming --direct "Oyun" "C:\Yol\game.exe"
+gaming                         Opens the game list; launch by number or name
+gaming --add "C:\Games\game.exe"
+                               Adds a game manually
+gaming --add "C:\Games\game.exe" --name "Game Name"
+gaming --add "D:\PSP\Game.iso" Adds a PSP image (opened with PPSSPP)
+gaming --add C:\Games\Ghostrunner 2\Ghostrunner2.exe
+                               Unquoted paths with spaces work too
+gaming --tray                  Runs the tray app in this window
+gaming --remove "Game Name"    Removes a manually added game
+gaming --remove 3              Removes the manually added game at number 3
+gaming --direct "Game" "C:\Games\game.exe"
+                               Saves a direct executable for a game (Steam / Epic / Riot / manual)
+gaming --hidden                Lists games hidden from the list
+gaming --unhide <number|name|all>
+                               Restores hidden games
 gaming --help
 ```
 
-`--add` yolunun var olması ve uzantısının **.exe**, **.lnk**, **.bat** veya PSP görüntüsü olarak **.iso**, **.cso** (ve **.chd**) olması gerekir. `.iso` / `.cso` / `.chd` dosyaları PPSSPP üzerinden açılır; adı varsayılan olarak dosya adından (alt çizgiler boşluğa çevrilerek) üretilir. `--name` vermezseniz ad, exe dosya adından (jenerik bir adsa, örneğin `Game.exe` / `Launcher.exe`, üst klasör adından) düzenlenerek üretilir.
+The `--add` path must exist and its extension must be **.exe**, **.lnk**, **.bat**, or a PSP image **.iso**, **.cso** (or **.chd**). `.iso` / `.cso` / `.chd` files are opened with PPSSPP; their default name comes from the file name (underscores become spaces). Without `--name`, the name is derived from the executable's file name (or from the parent folder if the file name is generic, for example `Game.exe` or `Launcher.exe`).
 
-**Boşluklu yollar (v6):** `--add`, bir sonraki `--` ile başlayan seçeneğe kadar gelen parçaları boşlukla birleştirir; yani `gaming --add C:\Games\Ghostrunner 2\Ghostrunner2.exe` artık tırnaksız da çalışır. Tırnaklı yol (`"C:\Games\Ghostrunner 2\Ghostrunner2.exe"`) eskisi gibi çalışır. `--name` değeri de aynı şekilde birleştirilir (`--name Ghostrunner İki`). Parçalar en uzundan en kısaya denenir; var olan ilk dosya seçilir.
+**Paths with spaces:** `--add` joins the pieces up to the next option that starts with `--`, so `gaming --add C:\Games\Ghostrunner 2\Ghostrunner2.exe` now works without quotes. A quoted path (`"C:\Games\Ghostrunner 2\Ghostrunner2.exe"`) works as before. The `--name` value is joined the same way. The pieces are tried from longest to shortest, and the first existing file is used.
 
-`--remove` yalnızca **elle eklenen** oyunları siler. Steam / Epic / Riot / PSP (otomatik bulunan) kayıtları ilgili mağazadan, istemciden veya PPSSPP’nin son oynananlar listesinden kalkar.
+`--remove` only removes **manually added** games. Automatically detected entries (Steam / Epic / Riot / PSP) disappear when they are removed from the store, the client or PPSSPP's recent list; to hide one from `gaming`, use the tray's remove action or the hidden list described above.
 
-Listede bir oyunu numarası veya adıyla seçebilirsiniz. `gaming rdr` gibi bir parça ad da süzme veya doğrudan başlatma için kullanılabilir. Oyun açıldıktan sonra liste **kapanmaz**; çalışan oyunlar `● açık` ile işaretlenir. Çıkış yalnızca **q** veya **Esc** iledir.
+In the list you can pick a game by number or name. A partial name such as `gaming rdr` can also be used to filter or launch directly. After a game is launched the list **does not close**; running games are marked `● açık`. You exit only with **q** or **Esc**.
 
-## Liste ve tuşlar
+## Terminal list and keys
 
-Liste alternatif bir terminal ekranında açılır (çıkınca önceki terminal içeriği geri gelir). Seçili satırın başında **▶** vardır ve satır biraz öne (sağa) kayar; hafif bir vurgu da uygulanır.
+The list opens on an alternate terminal screen (your previous terminal content comes back when you exit). The selected row starts with **▶**, is shifted slightly to the right and gets a light highlight.
 
-- **↑ / ↓** (veya PageUp / PageDown, Home / End): seçimi hareket ettirir; liste yerinde yenilenir
-- **Enter:** seçili oyunu başlatır, ilerlemeyi gösterir, sonra listeye döner
-- **Yazarak süzme:** ada göre anında süzülür; süzme metni üstte `Ara:` yanında görünür
-- **Sayı + Enter:** listedeki o numarayı başlatır
-- **D** veya **Tab:** o oyunun kurulum klasöründeki exe’leri gösterir; birini kaydedebilir veya **0** ile kaydı sıfırlayabilirsiniz
-- **q** (süzme boşken) veya **Esc:** çıkar (Ctrl+C de ekranı geri yükler)
+- **↑ / ↓** (or PageUp / PageDown, Home / End): move the selection
+- **Enter:** launches the selected game, shows progress, then returns to the list
+- **Typing to filter:** filters by name instantly; the filter text is shown at the top next to `Ara:` (Search:)
+- **Number + Enter:** launches that number in the list
+- **D** or **Tab:** shows the executables in that game's install folder; you can save one, or reset the saved choice with **0**
+- **q** (when the filter is empty) or **Esc:** exits (Ctrl+C also restores the screen)
 
-Tuş ipuçları altta tek satırda, Türkçe görünür. `[Console]::ReadKey` çalışmayan bir terminalde klasik yazma moduna düşülür.
+The key hints at the bottom are shown in Turkish on one line. In a terminal where `[Console]::ReadKey` does not work, the classic typing mode is used.
 
-## Başlatma davranışı
+## Launch behaviour
 
-Varsayılan hedef, **başlatıcıda takılmadan** oyuna girmektir. Her zaman mümkün olan en kısa *meşru* yol denenir:
+The default goal is to reach the game **without getting stuck in a launcher**. The shortest *legitimate* route is tried, in this order:
 
-1. Sizin kaydettiğiniz doğrudan exe (`--direct` veya listede D)
-2. Bilinen oyun exe’si (ör. Batman Arkham City için `Binaries\Win32\BatmanAC.exe`, Asylum / Knight, bazı Bethesda / benzeri başlatıcılı oyunlar)
-3. Sezgisel seçim: klasörde `*Launcher*.exe` gibi bir başlatıcı ve açık bir ana oyun exe’si varsa ana exe
-4. Bunlar yoksa mağaza yolu: sessiz Steam, `silent=true` ile Epic, Riot resmi başlatma argümanları, veya elle eklenen dosya
+1. A direct executable you saved (`--direct` or D in the list)
+2. A known game executable (for example `Binaries\Win32\BatmanAC.exe` for Batman Arkham City, Asylum / Knight, some Bethesda and similar launcher-based games)
+3. A heuristic: if the folder has a launcher such as `*Launcher*.exe` and a clear main game executable, the main executable
+4. Otherwise the store route: silent Steam, Epic with `silent=true`, the official Riot launch arguments, or the manually added file
 
-Bu bir DRM aşımı veya crack değildir. Korumalı oyunlar yine resmi istemciye ihtiyaç duyabilir; o zaman normal yola düşülür. Birçok Steam oyunu exe’den açılsa bile kendini Steam üzerinden yeniden başlatır — bu beklenen ve sorun olmayan bir durumdur. Steam oyunu doğrudan açılırken, kimlik doğrulaması için Steam kapalıysa yine `steam.exe -silent` ile başlatılır.
+This is not a DRM bypass or a crack. Protected games may still need their official client; in that case the normal route is used. Many Steam games relaunch themselves through Steam even when started from the executable; this is expected and not a problem. When a Steam game is started directly and Steam is closed, `steam.exe -silent` is started for authentication.
 
-- **Steam:** Doğrudan exe bulunamazsa, Steam kapalıyken kayıt defterindeki `steam.exe -silent` çalıştırılır, ardından `steam://rungameid/<id>` çağrılır. Steam zaten açıksa yalnızca URI kullanılır.
-- **Epic:** Doğrudan exe yoksa başlatma URI’sinde `silent=true` tutulur.
-- **Riot:** `RiotClientServices.exe --launch-product=<ürün> --launch-patchline=live --allow-direct-launch` (yol, `RiotClientInstalls.json` içindeki `rc_live` veya `rc_default`). `--headless` veya `--allow-multiple-clients` kullanılmaz.
-  - **Ön ısıtma:** `gaming` açılırken Riot oyunlarından biri kuruluysa ve `RiotClientServices` zaten çalışmıyorsa, Riot Client gizli olarak önceden başlatılır (pencereleri yaklaşık 30 sn boyunca gizlenir; yalnızca `RiotClient*` süreçleri, lobi ve oyun asla). Riot oyunu yoksa veya client zaten açıksa hiçbir şey yapılmaz.
-  - **Doğrudan başlatma:** Client zaten çalışıyorsa (ör. ön ısıtılmış) argümanlar bir kez gönderilir, beklenmez.
-  - **Yeniden gönderme:** Oyun süreci görünmezse ilerleme ekranı argümanları kısa aralıklarla yeniden yollar (en fazla iki kez: client penceresi hazır olunca ~3 sn, en geç ~6 sn; sonra ~10 sn). Yeniden göndermede bekleme yoktur. Client kapalıyken ilk başlatma da engellemez; liste hemen ilerleme ekranına geçer. Etkileşimsiz (klasik) modda, kapalı client için en fazla 15 sn beklenip bir kez daha gönderilir.
-  - League of Legends veya Teamfight Tactics süreci zamanında görünmezse araç, Riot Client içinde **«Oturumu açık tut»** seçeneğinin açık olması gerektiğini hatırlatır; oturum kapalıysa yalnızca Riot Client açılır.
-  - League of Legends, Teamfight Tactics, VALORANT, Legends of Runeterra ve 2XKO, kuruluysalar otomatik bulunur. Kaynak sütunu **Riot** yazar; adın başına ayrıca `[Riot]` eklenmez. Riot kurulumu yoksa liste bozulmaz.
-- **Teamfight Tactics**, ayrı bir kurulum değildir; LoL istemcisinin parçasıdır. Listede ayrı bir satır olarak **Teamfight Tactics** görünür ve aynı `league_of_legends` ürününü başlatır (TFT’ye özel bir Riot ürün kimliği yoktur).
-- **Elle eklenen** oyunlar: yol bir başlatıcıysa ana exe tercih edilir; aksi halde kayıtlı `.exe` / `.lnk` / `.bat` açılır.
+- **Steam:** if no direct executable is found and Steam is closed, `steam.exe -silent` from the registry is run, then `steam://rungameid/<id>` is called. If Steam is already running, only the URI is used.
+- **Epic:** if there is no direct executable, `silent=true` is kept in the launch URI.
+- **Riot:** `RiotClientServices.exe --launch-product=<product> --launch-patchline=live --allow-direct-launch` (the path comes from `rc_live` or `rc_default` in `RiotClientInstalls.json`). `--headless` and `--allow-multiple-clients` are not used.
+  - **Pre-warm:** when `gaming` starts, if a Riot game is installed and `RiotClientServices` is not already running, the Riot Client is started hidden in advance (its windows are hidden for about 30 s; only `RiotClient*` processes, never the lobby or the game). If there is no Riot game or the client is already open, nothing is done.
+  - **Direct launch:** if the client is already running (for example after pre-warm), the arguments are sent once, without waiting.
+  - **Resending:** if the game process does not appear, the progress screen resends the arguments at short intervals (at most twice: about 3 s after the client window is ready, no later than about 6 s; then about 10 s). Resending adds no wait. The first launch with a closed client does not block either; the list moves to the progress screen immediately. In the non-interactive (classic) mode it waits up to 15 s for a closed client and resends once.
+  - If the League of Legends or Teamfight Tactics process does not appear in time, the tool reminds you that **"Stay signed in"** should be enabled in the Riot Client; if the session is closed, only the Riot Client opens.
+  - League of Legends, Teamfight Tactics, VALORANT, Legends of Runeterra and 2XKO are found automatically if installed. The source column says **Riot**. If Riot is not installed, the list is not affected.
+- **Teamfight Tactics** is not a separate installation; it is part of the LoL client. It appears as its own row **Teamfight Tactics** and starts the same `league_of_legends` product (there is no TFT-specific Riot product id).
+- **Manually added** games: if the path is a launcher, the main executable is preferred; otherwise the saved `.exe` / `.lnk` / `.bat` is opened.
 
-Başlatıcılar (Steam, Epic, Riot Client, Rockstar Launcher, EA, Ubisoft ve benzerleri) **görünmemelidir**: gerekirse arka planda çalışırlar, pencereleri gizlenir. Gizleme, bilinen başlatıcı süreçlerinin **süreç ağacını** (yardımcı süreçler dahil) ve bunlara ait üst seviye pencereleri (Chrome/CEF pencereleri de) tarar; yaklaşık 250 ms aralıklarla yenilenir. Oyunun kendi penceresi gizlenmez (ör. `RDR2.exe`, `BatmanAC.exe`). LoL lobisi (`LeagueClient`, `LeagueClientUx`) lobi sayılır ve **gizlenmez**. Oyun kapandıktan sonra yeniden görünen Epic veya Rockstar pencereleri, liste açıkken arka planda bir kez daha gizlenir veya küçültülür.
+Launchers (Steam, Epic, Riot Client, Rockstar Launcher, EA, Ubisoft and similar) **should not be visible**: they may run in the background, but their windows are hidden. Hiding scans the **process tree** of known launcher processes (including helper processes) and their top-level windows (including Chrome/CEF windows), refreshed about every 250 ms. The game's own window is not hidden (for example `RDR2.exe`, `BatmanAC.exe`). The LoL lobby (`LeagueClient`, `LeagueClientUx`) counts as the lobby and is **not hidden**. Epic or Rockstar windows that reappear after the game closes are hidden or minimized once more in the background while the list is open.
 
-**Epic / Rockstar (RDR2, GTA V):** Epic üzerinden Red Dead Redemption 2 ve GTA V yalnızca Epic’in `silent=true` başlatma URI’siyle açılır. Ayrı bir Rockstar Launcher (`Launcher.exe`) başlatılmaz (Rockstar “Sign In” penceresini açıyordu). `RDR2.exe` / `GTA5.exe` tek başına çalıştırılmaz. Epic ve Rockstar launcher pencereleri yine gizlenir.
+**Epic / Rockstar (RDR2, GTA V):** Red Dead Redemption 2 and GTA V installed through Epic are launched only with Epic's `silent=true` launch URI. No separate Rockstar Launcher (`Launcher.exe`) is started (it opened the Rockstar "Sign In" window). `RDR2.exe` / `GTA5.exe` are never run on their own. Epic and Rockstar launcher windows are still hidden.
 
-Epic, oyun bittikten sonra kendi penceresini yeniden gösterebilir. Bunu kalıcı olarak azaltmak için Epic Games Launcher ayarlarında **«Minimize to system tray»** (sistem tepsisine küçült) seçeneğini açın; böylece istemci kapanınca veya oyun çıkınca tepside kalır, tam pencere olarak öne çıkmaz.
+Epic may show its own window again after the game ends. To reduce this permanently, enable **"Minimize to system tray"** in the Epic Games Launcher settings, so the client stays in the tray instead of coming to the front as a full window.
 
-Oyunu seçtikten sonra terminalde ilerleme görünür (`▸ Launcher gizli başlatılıyor…`, `▸ Oyun yükleniyor… 12 sn`, `✔ Oyun açıldı`). Süreç görünmezse bir zaman aşımı mesajı çıkar; Esc ile listeye dönebilirsiniz. Arka planda süre takibi devam eder.
+After you pick a game, progress is shown in the terminal (for example `▸ Launcher gizli başlatılıyor…` = launcher starting hidden, `▸ Oyun yükleniyor… 12 sn` = game loading, 12 s, `✔ Oyun açıldı` = game started). If the process does not appear, a timeout message is shown; press Esc to return to the list. Playtime tracking continues in the background.
 
-Bazı oyunlar Steam, Epic, Riot veya yayıncı başlatıcısı olmadan **açılmaz**. Araç korumaları kaldırmaz; bu bir DRM aşımı değildir.
+Some games **do not start** without Steam, Epic, Riot or the publisher's launcher. The tool does not remove protections; this is not a DRM bypass.
 
 ## PSP (PPSSPP)
 
-Listede **PSP** kaynağı PPSSPP kuruluysa görünür. Hiç PPSSPP yoksa liste etkilenmez.
+The **PSP** source appears in the list if PPSSPP is installed. If PPSSPP is not installed, the list is not affected.
 
-- **PPSSPP yolu:** kayıt defteri (App Paths / Uninstall), `PATH` ve yaygın klasörler (`Program Files\PPSSPP`, `%LOCALAPPDATA%\Programs\PPSSPP`, `C:\PPSSPP` …). `PPSSPPWindows64.exe` tercih edilir, yoksa `PPSSPPWindows.exe`.
-- **Oyunlar:** `ppsspp.ini` içindeki `[Recent]` listesi (`Belgeler\PPSSPP\PSP\SYSTEM\ppsspp.ini`, taşınabilir kurulumda `memstick\PSP\SYSTEM\ppsspp.ini`) ve ini’deki `CurrentDirectory` klasöründeki `.iso`, `.cso`, `.chd` dosyaları. Var olmayan dosyalar atlanır; aynı görüntü bir kez görünür.
-- **Başlatma:** `PPSSPPWindows64.exe --fullscreen "<iso>"`. Çalışıp çalışmadığı (`● açık`), PPSSPP’nin komut satırındaki görüntü yoluna bakılarak anlaşılır; PPSSPP içinden elle açılan oyun işaretlenmeyebilir.
-- **Süre:** Epic / Riot gibi arka plan izleyiciyle PPSSPP süreci izlenir.
-- `gaming --add` ile eklenen `.iso` / `.cso` dosyaları da PPSSPP ile açılır; aynı dosya otomatik bulunmuşsa elle eklenen kayıt gösterilir.
+- **PPSSPP location:** the registry (App Paths / Uninstall), `PATH` and common folders (`Program Files\PPSSPP`, `%LOCALAPPDATA%\Programs\PPSSPP`, `C:\PPSSPP` …). `PPSSPPWindows64.exe` is preferred, otherwise `PPSSPPWindows.exe`.
+- **Games:** the `[Recent]` list in `ppsspp.ini` (`Documents\PPSSPP\PSP\SYSTEM\ppsspp.ini`, or `memstick\PSP\SYSTEM\ppsspp.ini` in a portable install) and the `.iso`, `.cso`, `.chd` files in the folder given by `CurrentDirectory` in the ini. Missing files are skipped; the same image appears once.
+- **Launch:** `PPSSPPWindows64.exe --fullscreen "<iso>"`. Whether it is running (`● açık`) is detected from the image path on PPSSPP's command line; a game opened manually from inside PPSSPP may not be marked.
+- **Playtime:** like Epic / Riot, a background tracker watches the PPSSPP process.
+- `.iso` / `.cso` files added with `gaming --add` are also opened with PPSSPP; if the same file was also found automatically, the manually added entry is shown.
 
-## Sıralama ve süre
+## Sorting and playtime
 
-Liste **en çok oynanandan** aza doğru sıralanır. Süre yoksa veya eşitse sıra **ada göre** (A–Z) belirlenir. Süre, oyunun yanında saat olarak gösterilir: `42 sa`. 1 saatten kısa süreler `35 dk` biçimindedir.
+The list is sorted from **most played** to least. If playtime is missing or equal, the order is **by name** (A–Z). Playtime is shown next to the game in hours: `42 sa` (42 h). Times under one hour use the form `35 dk` (35 min).
 
-- **Steam:** Süre, `userdata\<id>\config\localconfig.vdf` içindeki `Software\Valve\Steam\apps\<appid>\Playtime` alanından okunur (dakika). Birden fazla Steam kullanıcısı varsa **en son kullanılan** (dosyası en yeni olan) hesap alınır.
-- **Epic, Riot ve elle eklenen** oyunlarda yerelde hazır süre kaydı yoktur. `gaming` bir oyunu başlattığında, **terminali bloklamadan** gizli ve ayrı bir PowerShell süreci oyunun exe / süreç adını izler; çıkışta geçen süreyi ekler. Riot için `LeagueClient.exe`, `VALORANT.exe` gibi oyun süreçleri izlenir (`RiotClientServices` değil). TFT ve LoL aynı LoL sürecini paylaşır; süre, listeden hangisi başlatıldıysa onun altına yazılır.
+- **Steam:** playtime is read from the `Software\Valve\Steam\apps\<appid>\Playtime` field (minutes) in `userdata\<id>\config\localconfig.vdf`. If there are several Steam users, the **most recently used** account (newest file) is taken.
+- **Epic, Riot and manually added** games have no local playtime record ready to use. When `gaming` launches a game, a hidden, separate PowerShell process watches the game's executable / process name **without blocking the terminal** and adds the elapsed time when it exits. For Riot, game processes such as `LeagueClient.exe` and `VALORANT.exe` are watched (not `RiotClientServices`). TFT and LoL share the same LoL process; the time is recorded for whichever one was launched from the list.
 
-Steam süreleri resmi istemci kaydıdır. Aynı Steam oturumunu bir de bizim izlememize eklemek çifte sayım olur; bu yüzden Steam’in kaydı varsa o kullanılır. Steam henüz yazmamışsa veya oyun doğrudan exe ile açıldıysa izlenen süre yedek olarak devreye girer.
+Steam playtime comes from the official client records. Adding the same Steam session again from our tracker would count it twice, so Steam's record is used when it exists. If Steam has not written it yet, or the game was started through the direct executable, the tracked time is used as a fallback.
 
-Başlatma bilinçli olarak hızlı tutulur: kütüphane taraması önbelleğe alınır, süre izleyici arka planda çalışır, liste kapanınca izleme durmaz.
+Launching is kept fast on purpose: library scanning is cached, the playtime tracker runs in the background, and tracking does not stop when the list closes.
 
-## Veri dosyaları
+## Data location
 
-Kurulum dosyaları `%USERPROFILE%\bin` altındadır (`gaming.ps1`, `gaming.cmd`, `gaming-tray.vbs`, `gaming-icon.ico`, `install-gaming.ps1`, `uninstall-gaming.ps1`).
+Installed files are in `%USERPROFILE%\bin` (`gaming.ps1`, `gaming.cmd`, `gaming-tray.vbs`, `gaming-icon.ico`, `install-gaming.ps1`, `uninstall-gaming.ps1`).
 
-Oyun verileri **script’in yanında değil**, şurada tutulur:
+Game data is **not stored next to the script**, but here:
 
 ```text
 %APPDATA%\gaming\
-  config.json      Elle eklenen oyunlar ve --direct kayıtları
-  playtime.json    İzlenen süreler (Epic / Riot / manuel; Steam yedeği)
-  cache.json       Steam / Epic / Riot keşif önbelleği
-  hidden.json      Listeden silinen (gizlenen) otomatik oyunlar; --unhide veya tepsiden geri getirilir
-  tray.log         Tepsi uygulamasının hata/olay günlüğü (200 KB’ı geçince sıfırlanır)
+  config.json      Manually added games and --direct records
+  playtime.json    Tracked playtime (Epic / Riot / manual; Steam fallback)
+  cache.json       Steam / Epic / Riot discovery cache
+  hidden.json      Automatically detected games hidden from the list; restore with --unhide or from the tray
+  tray.log         Error/event log of the tray app (reset when it exceeds 200 KB)
 ```
 
-Yani `%APPDATA%\gaming` (ör. `C:\Users\<kullanıcı>\AppData\Roaming\gaming`).
+That is `%APPDATA%\gaming` (for example `C:\Users\<user>\AppData\Roaming\gaming`).
 
-## Kaldırma
+## Uninstall
 
-Proje klasöründen:
+From the extracted folder:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
 
-Liste ve süreleri de silmek için:
+To also delete the game list and playtime records:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1 -Purge
 ```
 
-Kurulumdan sonra `%USERPROFILE%\bin` altında da kopyalar vardır:
+After installation there are also copies under `%USERPROFILE%\bin`:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File $env:USERPROFILE\bin\uninstall-gaming.ps1
 ```
 
-Kaldırma önce **tepsiyi kapatır**, `HKCU ... Run\gaming-tray` kaydını siler, ardından `gaming.ps1`, `gaming.cmd`, `gaming-tray.vbs` ve `gaming-icon.ico` dosyalarını siler. `%USERPROFILE%\bin` boşsa klasörü ve PATH kaydını da kaldırır; klasörde başka araçlar varsa PATH’e dokunulmaz. `-Purge` yoksa `%APPDATA%\gaming` durur.
+Uninstalling first **closes the tray**, removes the `HKCU ... Run\gaming-tray` entry, then deletes `gaming.ps1`, `gaming.cmd`, `gaming-tray.vbs` and `gaming-icon.ico`. If `%USERPROFILE%\bin` is then empty, the folder and the PATH entry are removed too; if the folder contains other tools, PATH is left alone. Without `-Purge`, `%APPDATA%\gaming` is kept.
 
-## Simge ve lisans notu
+## Icon credit
 
-Simge: Leonid Tsvetkov (CC Attribution) — https://www.figma.com/@Leonid
+Icon: Leonid Tsvetkov (CC Attribution) — https://www.figma.com/@Leonid
 
-## Neler test edildi, neler edilmedi (v6.1)
+## Testing status
 
-- **Linux’ta (pwsh 7) otomatik test edilenler:** betiklerin sözdizimi, v5 testleri, argüman birleştirme (`--add` / `--name`), elle ekleme ve silme kuralları, gizleme/geri getirme listesi (`hidden.json`, `--hidden`, `--unhide`), numara ile arama sıralaması, `.vbs` ve Run kaydı metinleri, arka plan iş (runspace) yardımcıları, simge dosyasının boyutları/piksel yerleşimi, görev çubuğu kimliği C# kodunun **derlenmesi** (çalıştırılmadan).
-- **Windows’ta otomatik test edilmedi:** tepsi simgesi, WinForms pencereleri (Sil düğmesi, Delete tuşu, sağ tık menüsü, Gizlenenler penceresi), dosya seçici, kayıt defteri yazımı, kurulum/kaldırma, otomatik başlatma, görev çubuğu simgesi/kimliği. Bu parçalar yazıldı ve gözle gözden geçirildi, ancak bu ortamda çalıştırılıp doğrulanmadı. Sorun olursa `%APPDATA%\gaming\tray.log` dosyasına bakın.
+**This project has not been tested on real Windows hardware yet.**
+
+- **Automatically tested on Linux (pwsh 7):** script syntax, the existing test fixtures, argument joining (`--add` / `--name`), manual add and remove rules, the hide/restore list (`hidden.json`, `--hidden`, `--unhide`), number search ordering, the `.vbs` and Run-entry texts, the background job (runspace) helpers, the icon file sizes and pixel layout, and **compiling** (not running) the taskbar-identity C# code.
+- **Not tested on Windows:** the tray icon, the WinForms windows (the Sil / Remove button, the Delete key, the row right-click menu, the hidden-games window), the file picker, registry writing, install/uninstall, autostart, and the taskbar icon/identity. These parts were written and reviewed by reading the code, but were not run and verified in this environment. If something goes wrong, look at `%APPDATA%\gaming\tray.log`.
