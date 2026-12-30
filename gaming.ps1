@@ -23,6 +23,307 @@ $script:PlaytimePath = Join-Path $script:AppDataDir 'playtime.json'
 $script:CachePath = Join-Path $script:AppDataDir 'cache.json'
 $script:MutexName = 'Local\GamingCmdPlaytimeLock'
 
+# --- Dil -----------------------------------------------------------------------
+# Kaynak metinler Türkçedir; L, İngilizcede karşılığını verir. Yeni metin ekleyince buraya da ekleyin.
+# Baştaki ve sondaki boşluklar anahtara girmez. Biçim: Türkçe => English
+$script:EnglishText = @'
+playtime.json kilitlenemedi (zaman aşımı). => Could not lock playtime.json (timed out).
+Yol bulunamadı: {0} => Path not found: {0}
+Bir klasör değil, bir .exe / .lnk / .bat / .iso / .cso dosyası verin: {0} => Give an .exe / .lnk / .bat / .iso / .cso file, not a folder: {0}
+Desteklenen uzantılar: .exe, .lnk, .bat, .iso, .cso, .chd (gelen: {0}) => Supported file types: .exe, .lnk, .bat, .iso, .cso, .chd (got: {0})
+{0} dk => {0} min
+{0} sa => {0} h
+Steam bulunamadı (kayıt defteri yolu yok). Steam kurulu mu? => Steam not found (no registry entry). Is Steam installed?
+Steam sessiz başlatılıyor... => Starting Steam silently...
+Steam 30 saniye içinde başlamadı. => Steam did not start within 30 seconds.
+Riot Client bulunamadı (RiotClientServices.exe). => Riot Client not found (RiotClientServices.exe).
+Riot ürün kimliği eksik. => The Riot product id is missing.
+Dosya bulunamadı: {0} => File not found: {0}
+PPSSPP bulunamadı (PPSSPPWindows64.exe). Kayıt defteri, PATH ve yaygın klasörlere bakıldı. => PPSSPP not found (PPSSPPWindows64.exe). Checked the registry, PATH and common folders.
+Başlatılıyor (PPSSPP): {0} => Starting (PPSSPP): {0}
+Başlatılıyor (doğrudan): {0} => Starting (direct): {0}
+Başlatılıyor: {0} => Starting: {0}
+Bilinmeyen kaynak: {0} => Unknown source: {0}
+#{0} ({1}) elle eklenen bir oyun değil; Steam/Epic/Riot kayıtları buradan silinmez. => #{0} ({1}) was not added by hand; Steam/Epic/Riot entries cannot be removed here.
+Listedeki numara geçersiz: {0} => No such number in the list: {0}
+Birden fazla tam eşleşme: '{0}' => More than one exact match: '{0}'
+Birden fazla eşleşme: {0}. Daha net bir ad yazın. => More than one match: {0}. Type a more exact name.
+Oyun bulunamadı: {0} => Game not found: {0}
+--remove için bir ad veya numara gerekir. Örnek: gaming --remove "Oyun Adı" => --remove needs a name or number. Example: gaming --remove "Game Name"
+--remove için bir ad veya numara gerekir. => --remove needs a name or number.
+Silindi: {0} => Removed: {0}
+Kullanım: gaming --direct <ad> "<exe yolu>" => Usage: gaming --direct <name> "<exe path>"
+Exe bulunamadı: {0} => Exe not found: {0}
+Doğrudan başlatma için bir .exe verin (gelen: {0}). => Give an .exe for direct start (got: {0}).
+Doğrudan exe kaydedildi: {0} => Direct exe saved: {0}
+Bazı oyunlar Steam / Epic / yayıncı başlatıcısı olmadan çalışmaz. Bu bir DRM aşımı değildir; oyun izin veriyorsa exe doğrudan açılır. => Some games do not run without Steam / Epic / the publisher's launcher. This does not bypass DRM; the exe is opened directly only if the game allows it.
+● açık => ● running
+Hiç oyun bulunamadı. => No games found.
+Steam, Epic veya Riot kütüphanesi taranır. Elle eklemek için: => Steam, Epic and Riot libraries are scanned. To add one by hand:
+Oyun => Game
+Kaynak => Source
+Süre => Time
+Bu oyun için kurulum klasörü bulunamadı. => No install folder found for this game.
+Exe seç: {0} => Choose exe: {0}
+0  (varsayılan — kaydı sıfırla, otomatik yol) => 0  (default — reset, automatic path)
+[kayıtlı] => [saved]
+[önerilen] => [suggested]
+Klasörde uygun bir .exe bulunamadı. => No suitable .exe in the folder.
+Numara (Enter = iptal, 0 = sıfırla): => Number (Enter = cancel, 0 = reset):
+Doğrudan exe kaydı silindi; otomatik yol kullanılacak. => Direct exe removed; the automatic path will be used.
+Doğrudan exe: {0} => Direct exe: {0}
+Geçersiz seçim. => Invalid choice.
+Esc: listeye dön => Esc: back to the list
+{0} Launcher gizli başlatılıyor… => {0} Starting the launcher hidden…
+{0} Oyun yükleniyor… {1} sn => {0} Loading the game… {1} s
+{0} Launcher gizlendi => {0} Launcher hidden
+{0} Oyun açıldı => {0} Game started
+Listeye dönülüyor… => Returning to the list…
+{0} Launcher gizli başlatıldı => {0} Launcher started hidden
+Zaman aşımı: oyun süreci henüz görünmedi ({0} sn). Listeye dönülüyor. => Timed out: the game has not appeared yet ({0} s). Returning to the list.
+İpucu: Riot Client içinde «Oturumu açık tut» açık olmalı. => Tip: "Stay signed in" must be on in the Riot Client.
+Oturum kapalıysa sadece Riot Client açılır; oyunu başlatmaz. => If you are signed out, only the Riot Client opens; the game does not start.
+Oyun birazdan açılabilir; listeye dönebilirsiniz. => The game may open shortly; you can go back to the list.
+Numara veya ad, d <no> = exe seç, q = çıkış => Number or name, d <no> = choose exe, q = quit
+Seçim: => Choice:
+Hangi oyun (numara veya ad): => Which game (number or name):
+{0} sonuç: => {0} results:
+Listeye dönüldü. Başka bir oyun seçebilirsiniz (q = çıkış). => Back to the list. You can choose another game (q = quit).
+↑↓ seç   Enter başlat   yazarak süz   D/Tab exe   q/Esc çıkış => ↑↓ select   Enter start   type to filter   D/Tab exe   q/Esc quit
+(eşleşme yok) => (no match)
+Oyunlar yükleniyor... => Loading games...
+Etkileşimli liste kullanılamadı; klasik moda geçiliyor. => The interactive list is not available; using classic mode.
+İnternet kısayolu eklenemez. Kurulu Steam ve Epic oyunları listeye kendiliğinden gelir. => Internet shortcuts cannot be added. Installed Steam and Epic games appear in the list by themselves.
+Bu kısayol bir oyun dosyasını göstermiyor. => This shortcut does not point to a game file.
+Kısayolun hedefi bulunamadı: {0} => The shortcut's target was not found: {0}
+Bu klasörde oyun dosyası (.exe) bulunamadı. => No game file (.exe) found in this folder.
+Klasör bulunamadı. => Folder not found.
+Bu klasörde oyun olmayan çok sayıda program var. Yalnızca oyunların bulunduğu bir klasör seçin. => This folder has many programs that are not games. Choose a folder that holds only games.
+Dosya yolu boş. => The file path is empty.
+Oyun adı boş olamaz. => The game name cannot be empty.
+Bu ad zaten kayıtlı: {0}. => This name is already in the list: {0}.
+Bu yol zaten kayıtlı ({0}). => This path is already in the list ({0}).
+Eklendi: {0} => Added: {0}
+Eklendi: => Added:
+Eklenemedi: => Could not add:
+✗ Yol bulunamadı => ✗ Path not found
+✓ Dosya bulundu => ✓ File found
+✓ Ana dosya: => ✓ Main file:
+✗ Desteklenmeyen dosya türü (.exe .lnk .iso .cso .chd) => ✗ Unsupported file type (.exe .lnk .iso .cso .chd)
+--add için bir yol gerekir. Örnek: gaming --add "C:\Games\oyun.exe" => --add needs a path. Example: gaming --add "C:\Games\game.exe"
+{0} Farklı bir ad için --name kullanın veya önce --remove ile silin. => {0} Use --name for a different name, or remove it first with --remove.
+PPSSPP bulunamadı; bu oyun PPSSPP kurulunca açılır. => PPSSPP not found; this game will open once PPSSPP is installed.
+Listeden gizlendi: {0} => Hidden from the list: {0}
+Gizlenemedi: {0} => Could not hide: {0}
+Gizli listedeki numara geçersiz: {0} => No such number in the hidden list: {0}
+Gizli listede bulunamadı: {0} => Not in the hidden list: {0}
+Gizlenmiş oyun yok. => No hidden games.
+Gizlenen oyunlar (geri getirmek için: gaming --unhide <numara|ad|hepsi>): => Hidden games (to restore: gaming --unhide <number|name|all>):
+--unhide için bir numara, ad veya 'hepsi' gerekir. Liste: gaming --hidden => --unhide needs a number, a name or 'all'. List: gaming --hidden
+Geri getirildi: {0} => Restored: {0}
+Görev çubuğu kimliği derlenemedi (simge PowerShell'e düşebilir): => Could not compile the taskbar identity (the icon may fall back to PowerShell):
+SetCurrentProcessExplicitAppUserModelID hata kodu: => SetCurrentProcessExplicitAppUserModelID error code:
+AppUserModelID ayarlanamadı: => Could not set AppUserModelID:
+Pencere kimliği ayarlanamadı: => Could not set the window identity:
+Yerel yardımcılar derlenemedi (koyu menü kapalı): => Could not compile the native helpers (dark menu off):
+Balon gösterilemedi: => Could not show the notification:
+Harf, rakam, F1–F24 veya yön tuşlarından birini kullanın. => Use a letter, a digit, F1–F24 or an arrow key.
+Ctrl / Alt / Shift yanında bir tuş daha gerekir. => One more key is needed next to Ctrl / Alt / Shift.
+Ctrl veya Alt ekleyin; yoksa bu tuş normal yazmayı engeller. => Add Ctrl or Alt; otherwise this key would block normal typing.
+Ctrl+Alt+{0}, AltGr+{1} ile aynıdır ve özel karakter yazmayı engeller. => Ctrl+Alt+{0} is the same as AltGr+{1} and would block typing a special character.
+Bilinmeyen kol düğmesi: {0} => Unknown controller button: {0}
+Oyunda yanlışlıkla açılmasın diye en az iki düğmeye birlikte basın. => Press at least two buttons together, so it does not open by accident in a game.
+Yukarı => Up
+Aşağı => Down
+Sol => Left
+Sağ => Right
+Birden çok oyun açık. "Close" ve oyunun adını söyleyin. => More than one game is running. Say "Close" and the name of the game.
+Açık bir oyun bulunamadı. => No running game found.
+{0} yönetici olarak çalışıyor; Windows kapatmaya izin vermiyor. Oyunu buradan başlatırsanız kapatılabilir. => {0} is running as administrator; Windows does not allow closing it. It can be closed if you start it from here.
+{0} zaten açık değil. => {0} is not running.
+{0} kapatıldı. => {0} closed.
+Windows izin vermedi; oyun yönetici olarak çalışıyor olabilir. => Windows did not allow it; the game may be running as administrator.
+{0} zorla kapatıldı. => {0} was forced to close.
+Kısayol katmanı başlatılamadı (tray.log). => The shortcut layer could not start (tray.log).
+{0} başka bir program tarafından kullanılıyor. => {0} is used by another program.
+Kısayol: => Shortcut:
+Ctrl+Alt+V başka bir program tarafından kullanılıyor; sesli komut kolla veya simgeyle çalışır. => Ctrl+Alt+V is used by another program; voice works with the controller or the icon.
+Klavye kısayolu: => Keyboard shortcut:
+Tepsi menüsündeki 'Ayarlar…' ile değiştirebilirsiniz. => You can change it with 'Settings…' in the tray menu.
+Kısayollar başlatılamadı: => Could not start the shortcuts:
+Cam arka planı: => Glass background:
+Cam: => Glass:
+Sesli komut kapalı: => Voice is off:
+Cam efekti kapalı: => Glass effect is off:
+A başlat   ·   X menü   · => A start   ·   X menu   ·
+Y konuş   · => Y speak   ·
+B kapat => B close
+Aramak için yazın   ·   Enter başlat   ·   Esc kapat => Type to search   ·   Enter start   ·   Esc close
+Oyunlar yükleniyor… => Loading games…
+Liste yüklenemedi: => Could not load the list:
+Oyun listesi yüklenemedi: => Could not load the game list:
+Riot ön ısıtma: => Riot warm-up:
+Kapatılamadı: => Could not close:
+Kapatılamadı => Could not close
+Başlatılamadı ({0}): {1} => Could not start ({0}): {1}
+Başlatılamadı: {0}\n{1} => Could not start: {0}\n{1}
+{0} başlatılıyor… => Starting {0}…
+İş tamamlama hatası: => Job error:
+Klasör sorusu: => Folder question:
+Zamanlayıcı hatası: => Timer error:
+Ekle: => Add:
+Sil: => Delete:
+Mikrofon: => Microphone:
+Kısayollar: => Shortcuts:
+Süz: => Filter:
+Tuş: => Key:
+Fare: => Mouse:
+Tık: => Click:
+Sağ tık: => Right click:
+Menü: => Menu:
+Sürükle-bırak: => Drag and drop:
+Oyun dosyası seç => Choose a game file
+Oyun dosyaları (*.exe; *.lnk; *.iso; *.cso; *.chd)|*.exe;*.lnk;*.iso;*.cso;*.chd|Tüm dosyalar (*.*)|*.* => Game files (*.exe; *.lnk; *.iso; *.cso; *.chd)|*.exe;*.lnk;*.iso;*.cso;*.chd|All files (*.*)|*.*
+Oyun ekle => Add a game
+Gözat: => Browse:
+Masaüstünde eklenebilecek yeni kısayol yok. => No new shortcuts to add on the desktop.
+{0} oyunu ekle => Add {0} games
+Ekle => Add
+Masaüstü listesi: => Desktop list:
+Sesli yanıt: => Spoken reply:
+İptal edildi => Cancelled
+Açık oyun => Running game
+{0} saniye içinde {1}   ·   İptal: Esc veya B => {1} in {0} seconds   ·   Cancel: Esc or B
+kapatılıyor => Closing
+başlatılıyor => Starting
+Mikrofon yok => No microphone
+Sesle başlatılacak oyun yok => No games to start by voice
+Sesli komut: => Voice:
+Mikrofon açılamadı => Could not open the microphone
+Bağlı olduğunu ve Windows iznini denetleyin. => Check that it is connected and allowed in Windows.
+Dinleme başladı; öndeki: => Listening started; in front:
+Dinliyorum… => Listening…
+Oyun kapatılıyor… => Closing the game…
+Ses: '{0}' güven {1:N2}, ses düzeyi {2}/1000, bozulma {3}/1000, {4} => Heard: '{0}' confidence {1:N2}, level {2}/1000, clipping {3}/1000, {4}
+Ses gelmiyor => No sound
+Ayarlar'dan mikrofonu değiştirin. => Change the microphone in Settings.
+Anlaşılamadı => Not understood
+Mikrofon sesi çok yüksek, bozuluyor. Windows ses ayarından kısın. => The microphone is too loud and distorts. Turn it down in Windows sound settings.
+Örnek: "Play {0}", "Close" => Example: "Play {0}", "Close"
+Başlat => Start
+Oyuna geç => Go to game
+Oyunu kapat => Close game
+Listeden sil => Remove from list
+Vazgeç => Cancel
+Yalnızca listeden kalkar; oyun dosyaları silinmez. => It only leaves the list; the game files are not deleted.
+Listeden gizlenir; tepsi menüsündeki 'Gizlenenleri göster…' ile geri gelir. Oyun dosyaları silinmez. => It is hidden from the list; 'Show hidden games…' in the tray menu brings it back. The game files are not deleted.
+{0} silinsin mi? => Remove {0}?
+Sil => Remove
+Geri getirmek istediğiniz oyunları seçin. => Select the games to restore.
+Gizlenen oyunlar => Hidden games
+Önce listeden bir oyun seçin. => Select a game in the list first.
+{0} oyun geri getirildi. => {0} games restored.
+Geri getir: => Restore:
+Gizlenen oyunlar geri getirildi. => The hidden games were restored.
+Değiştirmek için kısayolun üstüne tıklayın. Kolda düğmeler kısa süre birlikte basılı tutulur. => Click a shortcut to change it. On the controller, hold the buttons together briefly.
+Oyun klasörünü seçin => Choose your games folder
+Oyun klasörü okunuyor… => Reading the games folder…
+Oyun klasörü kaldırıldı. => Games folder removed.
+Oyun klasörünüz var mı? => Do you have a games folder?
+Oyun klasörü: => Games folder:
+Kapalı => Off
+Klasör seç… => Choose folder…
+Kullanılamıyor => Not available
+Kaydedildi. => Saved.
+Ayarlar => Settings
+Yeni kısayola basın. Vazgeçmek için Esc. => Press the new shortcut. Esc to cancel.
+Tuşlara basın… => Press the keys…
+Oyun kolu bulunamadı. Kolu bağlayıp yeniden deneyin. => No controller found. Connect it and try again.
+Koldaki düğmelere birlikte basıp bırakın. => Press the controller buttons together and release them.
+Düğmelere basın… => Press the buttons…
+Mikrofon seçimi: => Microphone choice:
+Kısayol yakalama: => Shortcut capture:
+Menü teması: => Menu theme:
+Oyun listesini aç => Open the game list
+Ekle… => Add…
+Ayarlar… => Settings…
+Gizlenenleri göster… => Show hidden games…
+Windows ile başlat => Start with Windows
+Çıkış => Exit
+Menü/aç: => Menu/open:
+Menü/ekle: => Menu/add:
+Menü/kısayollar: => Menu/settings:
+Menü/gizlenenler: => Menu/hidden:
+Windows ile başlatma kapatıldı. => Start with Windows is off.
+Windows ile başlatma açıldı. => Start with Windows is on.
+Menü/otomatik başlat: => Menu/autostart:
+Ayar değiştirilemedi: => Could not change the setting:
+Menü/çıkış: => Menu/exit:
+Tepsi modu yalnızca Windows'ta çalışır. => Tray mode only works on Windows.
+STA daire kurulamadı; tepsi başlatılamıyor. => Could not get an STA thread; the tray cannot start.
+Tepsi modu STA gerektirir (powershell.exe -STA). => Tray mode needs STA (powershell.exe -STA).
+UI hatası: => UI error:
+Simge yüklenemedi: => Could not load the icon:
+Tepsi tıklaması: => Tray click:
+Tepsi başladı. => Tray started.
+Tepsi hatası: => Tray error:
+Tepsi kapandı. => Tray closed.
+Bilinmeyen seçenek: {0}\nYardımcı için: gaming --help => Unknown option: {0}\nFor help: gaming --help
+Bu oyunu başlat? (e/h): => Start this game? (y/n):
+Numara veya ad (q = çıkış): => Number or name (q = quit):
+Açık => Running
+Listeden sil (Del) => Remove from list (Del)
+Sesle başlat (Ctrl+Alt+V basılı tutun) => Start by voice (hold Ctrl+Alt+V)
+Kapat (Esc) => Close (Esc)
+Eklemek için buraya bırakın => Drop here to add
+Dosya yolu => File path
+Gözat… => Browse…
+Oyun adı (isteğe bağlı) => Game name (optional)
+Masaüstündeki kısayollar (Ctrl ile birden çok seçilir) => Desktop shortcuts (Ctrl selects several)
+İptal => Cancel
+Geri getir => Restore
+Kapat => Close
+Oyunlarınızı tek bir klasörde tutuyorsanız seçin. İçindeki oyunlar listeye gelir; klasöre eklenen ve silinen oyunlara göre liste kendiliğinden değişir. => If you keep your games in one folder, choose it. The games in it appear in the list, and the list follows what you add to or delete from the folder.
+Başka yerdeki oyunları her zaman elle ekleyebilirsiniz. Bu seçim Ayarlar'dan değişir. => You can always add games from other places by hand. Change this choice in Settings.
+Yok, tek tek ekleyeceğim => No, I will add them one by one
+Oyun klasörü => Games folder
+Kaldır => Remove
+Klavye => Keyboard
+Devre dışı => Turn off
+Oyun kolu => Controller
+Mikrofon (değiştirmek için tıklayın) => Microphone (click to change)
+Varsayılana dön => Reset to default
+Tamam => Done
+Boş bırakılırsa dosya adından alınır => Taken from the file name if left empty
+gaming    Ara: => gaming    Search:
+gaming --add "C:\Yol\oyun.exe" => gaming --add "C:\Path\game.exe"
+'@
+$script:English = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::Ordinal)
+foreach ($line in ($script:EnglishText -split "\r?\n")) {
+    $cut = $line.IndexOf(' => ')
+    if ($cut -gt 0) { $script:English[$line.Substring(0, $cut).Replace('\n', "`n")] = $line.Substring($cut + 4).Replace('\n', "`n") }
+}
+
+# Dil ortam değişkeninde tutulur: arka plandaki işler de aynı anda değişir.
+function L([string]$Text) {
+    if ($env:GAMING_LANG -ne 'en') { return $Text }
+    $key = $Text.Trim()
+    $en = ''
+    if (-not $key -or -not $script:English.TryGetValue($key, [ref]$en)) { return $Text }
+    return $Text.Replace($key, $en)
+}
+
+function Get-WindowsLang {
+    if ((Get-UICulture).TwoLetterISOLanguageName -eq 'tr' -or (Get-Culture).TwoLetterISOLanguageName -eq 'tr') { return 'tr' }
+    return 'en'
+}
+
+# '' = Windows'un diline göre.
+function Set-Lang([string]$Lang) {
+    if ($Lang -ne 'tr' -and $Lang -ne 'en') { $Lang = Get-WindowsLang }
+    $env:GAMING_LANG = $Lang
+}
+
 $script:GenericExeNames = @(
     'game', 'games', 'launcher', 'start', 'startgame', 'play', 'client',
     'app', 'bin', 'runner', 'application'
@@ -71,7 +372,7 @@ function ConvertFrom-JsonSafe([string]$Text) {
 
 function Get-NoteProperty($Object, [string]$Name, $Default = $null) {
     if ($null -eq $Object) { return $Default }
-    if ($Object.PSObject.Properties.Name -contains $Name) {
+    if ($null -ne $Object.PSObject.Properties[$Name]) {
         $value = $Object.$Name
         if ($null -eq $value) { return $Default }
         return $value
@@ -106,10 +407,10 @@ function Get-DefaultConfig {
 function Get-Config {
     $cfg = Read-JsonFile $script:ConfigPath
     if ($null -eq $cfg) { return Get-DefaultConfig }
-    if (-not ($cfg.PSObject.Properties.Name -contains 'manual')) {
+    if ($null -eq $cfg.PSObject.Properties['manual']) {
         $cfg | Add-Member -NotePropertyName manual -NotePropertyValue @()
     }
-    if (-not ($cfg.PSObject.Properties.Name -contains 'directExes')) {
+    if ($null -eq $cfg.PSObject.Properties['directExes']) {
         $cfg | Add-Member -NotePropertyName directExes -NotePropertyValue ([pscustomobject]@{})
     }
     if ($null -eq $cfg.manual) { $cfg.manual = @() }
@@ -164,7 +465,7 @@ function Invoke-WithPlaytimeLock([scriptblock]$Action) {
     $got = $false
     try {
         $got = $mutex.WaitOne(10000)
-        if (-not $got) { throw "playtime.json kilitlenemedi (zaman aşımı)." }
+        if (-not $got) { throw (L "playtime.json kilitlenemedi (zaman aşımı).") }
         return & $Action
     } finally {
         if ($got) { $mutex.ReleaseMutex() | Out-Null }
@@ -189,7 +490,8 @@ function Add-TrackedPlaytime {
         if ($null -eq $data) { $data = Get-DefaultPlaytime }
         if ($null -eq $data.games) { $data.games = [pscustomobject]@{} }
         $entry = $null
-        if ($data.games.PSObject.Properties.Name -contains $Key) {
+        # Boş nesnede .Properties.Name StrictMode altında hata verir; dizinleyici vermez.
+        if ($null -ne $data.games.PSObject.Properties[$Key]) {
             $entry = $data.games.$Key
         }
         if ($null -eq $entry) {
@@ -274,17 +576,17 @@ function Resolve-ShortcutTarget([string]$Path) {
 
 function Test-SupportedLaunchPath([string]$Path, [ref]$ErrorMessage) {
     if (-not (Test-Path -LiteralPath $Path)) {
-        $ErrorMessage.Value = "Yol bulunamadı: $Path"
+        $ErrorMessage.Value = ((L 'Yol bulunamadı: {0}') -f $Path)
         return $false
     }
     $item = Get-Item -LiteralPath $Path -ErrorAction SilentlyContinue
     if ($item.PSIsContainer) {
-        $ErrorMessage.Value = "Bir klasör değil, bir .exe / .lnk / .bat / .iso / .cso dosyası verin: $Path"
+        $ErrorMessage.Value = ((L 'Bir klasör değil, bir .exe / .lnk / .bat / .iso / .cso dosyası verin: {0}') -f $Path)
         return $false
     }
     $ext = $item.Extension.ToLowerInvariant()
     if (@('.exe', '.lnk', '.bat', '.iso', '.cso', '.chd') -notcontains $ext) {
-        $ErrorMessage.Value = "Desteklenen uzantılar: .exe, .lnk, .bat, .iso, .cso, .chd (gelen: $ext)"
+        $ErrorMessage.Value = ((L 'Desteklenen uzantılar: .exe, .lnk, .bat, .iso, .cso, .chd (gelen: {0})') -f $ext)
         return $false
     }
     $ErrorMessage.Value = $null
@@ -994,6 +1296,14 @@ function Select-UniqueGames($All) {
     return $unique
 }
 
+# Manifestler yerinde güncellenince (indirme bitince) klasör tarihi değişmez; dosyalara da bakılır.
+function Get-ManifestSignature([string]$Dir, [string]$Filter) {
+    $files = @(Get-ChildItem -LiteralPath $Dir -Filter $Filter -File -ErrorAction SilentlyContinue)
+    $max = 0L
+    foreach ($f in $files) { $max = [Math]::Max($max, $f.LastWriteTimeUtc.Ticks) }
+    return "$($files.Count)|$max"
+}
+
 function Get-DiscoverySignature($Config) {
     $parts = New-Object System.Collections.Generic.List[string]
     $steam = Get-SteamRoot
@@ -1001,7 +1311,7 @@ function Get-DiscoverySignature($Config) {
         foreach ($sa in (Get-SteamLibraryPaths $steam.Root)) {
             if (Test-Path -LiteralPath $sa) {
                 $dirItem = Get-Item -LiteralPath $sa
-                $parts.Add("$sa|$($dirItem.LastWriteTimeUtc.Ticks)") | Out-Null
+                $parts.Add("$sa|$($dirItem.LastWriteTimeUtc.Ticks)|$(Get-ManifestSignature $sa 'appmanifest_*.acf')") | Out-Null
                 $vdf = Join-Path $sa 'libraryfolders.vdf'
                 if (Test-Path -LiteralPath $vdf) {
                     $parts.Add("vdf|$((Get-Item -LiteralPath $vdf).LastWriteTimeUtc.Ticks)") | Out-Null
@@ -1011,7 +1321,7 @@ function Get-DiscoverySignature($Config) {
     }
     $epicDir = Get-EpicManifestDir
     if ($epicDir) {
-        $parts.Add("epic|$((Get-Item -LiteralPath $epicDir).LastWriteTimeUtc.Ticks)") | Out-Null
+        $parts.Add("epic|$((Get-Item -LiteralPath $epicDir).LastWriteTimeUtc.Ticks)|$(Get-ManifestSignature $epicDir '*.item')") | Out-Null
     } else {
         $parts.Add('epic|0') | Out-Null
     }
@@ -1030,7 +1340,7 @@ function Get-AllGames {
     $signature = Get-DiscoverySignature $config
     $cached = Read-JsonFile $script:CachePath
     $useCache = $false
-    if ($cached -and $cached.PSObject.Properties.Name -contains 'signature' -and $cached.signature -eq $signature -and $cached.games) {
+    if ($cached -and $cached.PSObject.Properties.Name -contains 'signature' -and $cached.signature -eq $signature -and $null -ne $cached.PSObject.Properties['games'] -and $null -ne $cached.games) {
         $useCache = $true
     }
 
@@ -1089,6 +1399,7 @@ function Get-AllGames {
     $all = @()
     $all += $steamEpic
     $all += Get-ManualGames $config
+    $all += Get-FolderGames ([string](Get-NoteProperty $config 'gamesDir' '')) $all
 
     $direct = Get-DirectExeMap $config
     foreach ($g in $all) {
@@ -1144,19 +1455,19 @@ function Get-DisplayHours([double]$Minutes) {
     if ($Minutes -lt 60) {
         $mins = [int][Math]::Round($Minutes)
         if ($mins -lt 1) { $mins = 1 }
-        return "$mins dk"
+        return ((L '{0} dk') -f $mins)
     }
     $hours = $Minutes / 60.0
     $roundedInt = [Math]::Round($hours)
     if ([Math]::Abs($hours - $roundedInt) -lt 0.05) {
-        return "$roundedInt sa"
+        return ((L '{0} sa') -f $roundedInt)
     }
     $one = [Math]::Round($hours, 1)
     if ($one -eq [Math]::Floor($one)) {
-        return "$([int]$one) sa"
+        return ((L '{0} sa') -f $([int]$one))
     }
     $s = $one.ToString('0.0', [cultureinfo]::InvariantCulture)
-    return "$s sa"
+    return ((L '{0} sa') -f $s)
 }
 
 function Add-PlaytimeToGames($Games) {
@@ -1216,15 +1527,15 @@ function Test-SteamRunning {
 function Start-SteamSilent {
     $steam = Get-SteamRoot
     if ($null -eq $steam -or -not (Test-Path -LiteralPath $steam.Exe)) {
-        throw "Steam bulunamadı (kayıt defteri yolu yok). Steam kurulu mu?"
+        throw (L "Steam bulunamadı (kayıt defteri yolu yok). Steam kurulu mu?")
     }
     if (Test-SteamRunning) { return }
-    Write-Info "Steam sessiz başlatılıyor..."
+    Write-Info (L "Steam sessiz başlatılıyor...")
     Start-Process -FilePath $steam.Exe -ArgumentList '-silent' | Out-Null
     $deadline = (Get-Date).AddSeconds(30)
     while (-not (Test-SteamRunning)) {
         if ((Get-Date) -gt $deadline) {
-            throw "Steam 30 saniye içinde başlamadı."
+            throw (L "Steam 30 saniye içinde başlamadı.")
         }
         Start-Sleep -Milliseconds 300
     }
@@ -1248,6 +1559,18 @@ function Get-PowerShellExe {
     $ps = Get-Command powershell -ErrorAction SilentlyContinue
     if ($ps) { return $ps.Source }
     return 'powershell'
+}
+
+# Start-Process dizi argümanlarını tırnaklamadan birleştirir; boşluklu yollar bölünmesin diye
+# Windows kurallarına göre tek komut satırı metni üretir.
+function Join-ProcessArguments([string[]]$Arguments) {
+    $parts = foreach ($a in $Arguments) {
+        if ($a -ne '' -and $a -notmatch '[\s"]') { $a; continue }
+        $e = [regex]::Replace($a, '(\\*)"', '$1$1\"')
+        $e = [regex]::Replace($e, '(\\+)$', '$1$1')
+        '"' + $e + '"'
+    }
+    return (@($parts) -join ' ')
 }
 
 function Start-PlaytimeTracker($Game) {
@@ -1276,12 +1599,32 @@ function Start-PlaytimeTracker($Game) {
     if ($exeToWatch) { $argList += @('--exe', $exeToWatch) }
     if ($Game.InstallDir) { $argList += @('--installdir', $Game.InstallDir) }
 
-    Start-Process -FilePath $psExe -ArgumentList $argList -WindowStyle Hidden -WorkingDirectory $script:AppDataDir | Out-Null
+    Start-Process -FilePath $psExe -ArgumentList (Join-ProcessArguments $argList) -WindowStyle Hidden -WorkingDirectory $script:AppDataDir | Out-Null
+}
+
+# Windows uyumluluk ayarında "yönetici olarak çalıştır" işareti var mı?
+function Test-RunAsAdminFlag([string]$Exe) {
+    foreach ($root in 'HKCU:', 'HKLM:') {
+        $k = Get-Item -LiteralPath "$root\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers" -ErrorAction SilentlyContinue
+        if ($k -and [string]$k.GetValue($Exe) -match 'RUNASADMIN') { return $true }
+    }
+    return $false
+}
+
+# İşaretli oyunu yönetici yetkisi olmadan açar: yönetici oyunu öne getiremez, izleyemez ve kapatamayız.
+# Windows ayarı değişmez. Oyun gerçekten yönetici isterse (hata 740) $false döner, eski yol kullanılır.
+function Start-WithoutAdmin([string]$Exe) {
+    $i = New-Object System.Diagnostics.ProcessStartInfo $Exe
+    $i.UseShellExecute = $false
+    $i.WorkingDirectory = [System.IO.Path]::GetDirectoryName($Exe)
+    $i.EnvironmentVariables['__COMPAT_LAYER'] = 'RunAsInvoker'
+    try { [void][System.Diagnostics.Process]::Start($i); return $true } catch { return $false }
 }
 
 function Start-GameProcess([string]$Path) {
     $wd = [System.IO.Path]::GetDirectoryName($Path)
     $ext = [System.IO.Path]::GetExtension($Path).ToLowerInvariant()
+    if ($ext -eq '.exe' -and (Test-RunAsAdminFlag $Path) -and (Start-WithoutAdmin $Path)) { return }
     if ($ext -eq '.bat') {
         Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', '""{0}""' -f $Path) -WorkingDirectory $wd | Out-Null
     } else {
@@ -1338,7 +1681,7 @@ function Test-HintMatch([string]$Haystack, [string[]]$Hints) {
 function Test-IgnoredScanDir([string]$Name) {
     $n = $Name.ToLowerInvariant()
     $skip = @(
-        '_commonredist', 'redist', 'vcredist', 'directx', 'dotnet', '__installer',
+        '_commonredist', '_redist', 'redist', 'redistributables', 'vcredist', 'directx', 'dotnet', '__installer',
         'easyanticheat', 'battleye', 'shadercache', 'shadercached3d', 'support',
         'crashreporter', 'node_modules', '.git', '<webengine', 'thirdparty'
     )
@@ -1500,7 +1843,7 @@ function Get-BestDirectExe($Game) {
     if ($heuristic) { return $heuristic }
 
     # Manual entry pointing at a launcher-ish file: try sibling/main exe from its folder.
-    if ($Game.Source -eq 'Manual') {
+    if ($Game.Source -in 'Manual', 'Folder') {
         $manualPath = Get-NoteProperty $Game 'Exe' $null
         if (-not $manualPath) { $manualPath = Get-NoteProperty $Game 'Path' $null }
         if ($manualPath -and (Test-Path -LiteralPath $manualPath)) {
@@ -1552,6 +1895,7 @@ function Initialize-GamingWin32 {
             Add-Type -TypeDefinition @"
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 public static class GamingWin32 {
     public const int SW_HIDE = 0;
@@ -1793,14 +2137,28 @@ function Test-IsHidableLauncherProcess($Proc, $Game) {
     return $false
 }
 
+# Launcher'dan açılan tarayıcı veya başka bir oyun gizlenmesin: alt süreç ancak
+# launcher'ın kendi klasöründeyse (ve bir Steam oyunu değilse) yardımcı sayılır.
+function Test-LauncherHelperPath([string]$Path, [string[]]$RootDirs) {
+    if ([string]::IsNullOrWhiteSpace($Path) -or $Path -match '(?i)\\steamapps\\common\\') { return $false }
+    foreach ($d in @($RootDirs)) {
+        if ($d -and $Path.StartsWith($d, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    return $false
+}
+
 function Get-LauncherTreePids($Game) {
     $roots = @()
+    $rootDirs = @()
     $procs = @()
     try { $procs = @(Get-Process -ErrorAction SilentlyContinue) } catch { return @() }
     foreach ($p in $procs) {
         try {
             if ($script:HideOnlyFamily -eq 'riot' -and -not (Test-RiotFamilyProcessName $p.ProcessName)) { continue }
-            if (Test-IsHidableLauncherProcess $p $Game) { $roots += [int]$p.Id }
+            if (Test-IsHidableLauncherProcess $p $Game) {
+                $roots += [int]$p.Id
+                if ($p.Path) { $rootDirs += ([System.IO.Path]::GetDirectoryName($p.Path) + '\') }
+            }
         } catch { }
     }
     if ($roots.Count -eq 0) { return @() }
@@ -1817,6 +2175,7 @@ function Get-LauncherTreePids($Game) {
             if (-not $proc -or -not (Test-RiotFamilyProcessName $proc.ProcessName)) { continue }
         }
         if ($proc -and (Test-IsGameProcess $proc $Game)) { continue }
+        if ($roots -notcontains $id -and -not (Test-LauncherHelperPath $(try { $proc.Path } catch { '' }) $rootDirs)) { continue }
         $safe += [int]$id
     }
     return @($safe)
@@ -1866,7 +2225,7 @@ function Start-LauncherHideJob($Game, [int]$Seconds = 60, [string]$Only = '') {
     if (-not $self) { return }
     $argList = Get-LauncherHideJobArguments $Game $Seconds $Only $self
     try {
-        Start-Process -FilePath $psExe -ArgumentList $argList -WindowStyle Hidden | Out-Null
+        Start-Process -FilePath $psExe -ArgumentList (Join-ProcessArguments $argList) -WindowStyle Hidden | Out-Null
     } catch { }
 }
 
@@ -1983,12 +2342,12 @@ function Invoke-RiotLaunch($Game, [switch]$Resend, [switch]$NoBlock) {
     $client = Get-NoteProperty $Game 'RiotClient' $null
     if (-not $client) { $client = Get-RiotClientExe }
     if (-not $client -or -not (Test-Path -LiteralPath $client)) {
-        throw "Riot Client bulunamadı (RiotClientServices.exe)."
+        throw (L "Riot Client bulunamadı (RiotClientServices.exe).")
     }
     $product = Get-NoteProperty $Game 'Product' $null
     if (-not $product) { $product = Get-NoteProperty $Game 'AppId' $null }
     if ([string]::IsNullOrWhiteSpace($product)) {
-        throw "Riot ürün kimliği eksik."
+        throw (L "Riot ürün kimliği eksik.")
     }
     $patch = Get-NoteProperty $Game 'Patchline' $null
     if ([string]::IsNullOrWhiteSpace($patch)) { $patch = 'live' }
@@ -2064,13 +2423,13 @@ function Get-RockstarMinmodeId($Game) {
 function Invoke-PspLaunch($Game, $Inform) {
     $iso = [string](Get-NoteProperty $Game 'Path' '')
     if ([string]::IsNullOrWhiteSpace($iso) -or -not (Test-Path -LiteralPath $iso)) {
-        throw "Dosya bulunamadı: $iso"
+        throw ((L 'Dosya bulunamadı: {0}') -f $iso)
     }
     $exe = Resolve-PpssppForGame $Game
     if (-not $exe) {
-        throw "PPSSPP bulunamadı (PPSSPPWindows64.exe). Kayıt defteri, PATH ve yaygın klasörlere bakıldı."
+        throw (L "PPSSPP bulunamadı (PPSSPPWindows64.exe). Kayıt defteri, PATH ve yaygın klasörlere bakıldı.")
     }
-    & $Inform ("Başlatılıyor (PPSSPP): {0}" -f $Game.Name) 'ok'
+    & $Inform ((L "Başlatılıyor (PPSSPP): {0}") -f $Game.Name) 'ok'
     $wd = [System.IO.Path]::GetDirectoryName($exe)
     Start-Process -FilePath $exe -ArgumentList (Get-PspLaunchArguments $iso) -WorkingDirectory $wd | Out-Null
     # Track playtime on the PPSSPP process (manual .iso entries have no exe of their own).
@@ -2100,7 +2459,7 @@ function Invoke-LaunchGame {
         if ($Game.Source -eq 'Steam' -and -not (Test-SteamRunning)) {
             try { Start-SteamSilent } catch { & $inform $_.Exception.Message 'warn' }
         }
-        & $inform ("Başlatılıyor (doğrudan): {0}" -f $Game.Name) 'ok'
+        & $inform ((L "Başlatılıyor (doğrudan): {0}") -f $Game.Name) 'ok'
         & $inform ('  ' + $target.Exe) 'dim'
         Start-GameProcess $target.Exe
         Start-PlaytimeTracker $Game
@@ -2113,7 +2472,7 @@ function Invoke-LaunchGame {
         'Steam' {
             Start-SteamSilent
             $uri = "steam://rungameid/$($Game.AppId)"
-            & $inform ("Başlatılıyor: {0}" -f $Game.Name) 'ok'
+            & $inform ((L "Başlatılıyor: {0}") -f $Game.Name) 'ok'
             Start-Process $uri | Out-Null
             Start-PlaytimeTracker $Game
             Start-LauncherHideJob $Game
@@ -2124,7 +2483,7 @@ function Invoke-LaunchGame {
             $cat = $Game.CatalogId
             $app = $Game.AppName
             $uri = "com.epicgames.launcher://apps/$ns%3A$cat%3A$app`?action=launch&silent=true"
-            & $inform ("Başlatılıyor: {0}" -f $Game.Name) 'ok'
+            & $inform ((L "Başlatılıyor: {0}") -f $Game.Name) 'ok'
             Start-Process $uri | Out-Null
             # Rockstar titles (RDR2 / GTA V) use this Epic silent URI only. A separate
             # Rockstar Launcher.exe start showed the Rockstar Sign In window, so it is gone.
@@ -2134,7 +2493,7 @@ function Invoke-LaunchGame {
             try { [void](Hide-LauncherWindows $Game) } catch { }
         }
         'Riot' {
-            & $inform ("Başlatılıyor: {0}" -f $Game.Name) 'ok'
+            & $inform ((L "Başlatılıyor: {0}") -f $Game.Name) 'ok'
             Invoke-RiotLaunch $Game -NoBlock:$NoBlock
             Start-PlaytimeTracker $Game
             Start-LauncherHideJob $Game
@@ -2143,23 +2502,23 @@ function Invoke-LaunchGame {
         'PSP' {
             Invoke-PspLaunch $Game $inform
         }
-        'Manual' {
+        { $_ -in 'Manual', 'Folder' } {
             $path = $Game.Path
             if (-not (Test-Path -LiteralPath $path)) {
-                throw "Dosya bulunamadı: $path"
+                throw ((L 'Dosya bulunamadı: {0}') -f $path)
             }
             if (Test-PspExtension $path) {
                 Invoke-PspLaunch $Game $inform
                 return
             }
-            & $inform ("Başlatılıyor: {0}" -f $Game.Name) 'ok'
+            & $inform ((L "Başlatılıyor: {0}") -f $Game.Name) 'ok'
             Start-GameProcess $path
             Start-PlaytimeTracker $Game
             Start-LauncherHideJob $Game
             try { [void](Hide-LauncherWindows $Game) } catch { }
         }
         default {
-            throw "Bilinmeyen kaynak: $($Game.Source)"
+            throw ((L 'Bilinmeyen kaynak: {0}') -f $($Game.Source))
         }
     }
 }
@@ -2266,6 +2625,40 @@ function Invoke-InternalTrack {
 # --- Commands: add / remove / direct / help ---------------------------------
 
 function Show-Help {
+    if ($env:GAMING_LANG -eq 'en') {
+        @'
+gaming — lists and starts PC games.
+
+Usage:
+  gaming                         Opens the game list (most played first)
+  gaming --add "<path>"          Adds a game by hand (.exe / .lnk / .bat / .iso / .cso / .chd)
+  gaming --add C:\Games\Game 2\game.exe   A path with spaces also works without quotes (joined up to the next -- flag)
+  gaming --add "<path>" --name "Name"
+  gaming --hidden                Shows automatic games hidden (removed) from the list
+  gaming --unhide <number|name|all>   Restores a hidden game
+  gaming --tray                  Runs the tray app in this window (normally it starts hidden with Windows)
+  gaming --remove <name|number>  Removes a game added by hand
+  gaming --direct <name> "<exe>" Saves a direct exe (Steam / Epic / Riot / by hand)
+  gaming --help                  Shows this help
+
+Tray: click the icon at the bottom right to open the list; right-click it for Add…, Show hidden games…, Settings…, Start with Windows and Exit.
+
+Shortcuts (while the tray runs): Ctrl+Alt+G, or View+Menu on a controller, opens the list. Change them in Settings… in the tray menu.
+The main games folder and the language are set there too; the games in the folder appear in the list and leave it by themselves.
+Controller: d-pad/left stick select, A start (or go to the running game), X menu (start / remove), hold Y and speak, B close, LB/RB scroll fast.
+Voice: with Ctrl+Alt+V, or View+Y on a controller, say "Play Sekiro", "Launch Sekiro", "Close Sekiro" or "Close" (English recognition, offline).
+
+List: ↑↓ select, Enter start, type to filter, D or Tab choose exe, q/Esc quit.
+Where possible the game's exe is started directly (the launcher is skipped). Launcher windows are hidden; the game stays visible.
+The list stays open after a game starts, so you can start another. Quit: q or Esc.
+This does not bypass DRM.
+
+To install or uninstall, see README.md or install.ps1 / uninstall.ps1.
+
+Data: %APPDATA%\gaming  (config.json, playtime.json, cache.json, tray.log)
+'@ | Write-Host
+        return
+    }
     @"
 gaming — PC oyunlarını listeler ve başlatır.
 
@@ -2281,7 +2674,12 @@ Kullanım:
   gaming --direct <ad> "<exe>"   Doğrudan exe kaydı (Steam / Epic / Riot / manuel)
   gaming --help                  Bu yardımı gösterir
 
-Tepsi: sağ alttaki simgeye tıklayınca liste açılır; sağ tık menüsünde Ekle…, Listeyi yenile, Windows ile başlat, Çıkış var.
+Tepsi: sağ alttaki simgeye tıklayınca liste açılır; sağ tık menüsünde Ekle…, Gizlenenleri göster…, Ayarlar…, Windows ile başlat, Çıkış var.
+
+Kısayollar (tepsi açıkken): Ctrl+Alt+G veya oyun kolunda View+Menu listeyi açar. Tepsi menüsündeki Ayarlar… ile değişir.
+Ana oyun klasörü ve dil de oradan seçilir; içindeki oyunlar listeye kendiliğinden gelir ve gider.
+Kolda: yön tuşu/sol çubuk seç, A başlat (açıksa oyuna geç), X menü (başlat / sil), Y basılı tut ve konuş, B kapat, LB/RB hızlı kaydır.
+Sesle: Ctrl+Alt+V veya kolda View+Y ile "Play Sekiro", "Launch Sekiro", "Close Sekiro", "Close" deyin (İngilizce tanıma, çevrimdışı).
 
 Liste: ↑↓ seç, Enter başlat, yazarak süz, D veya Tab ile exe seç, q/Esc çıkış.
 Başlatırken mümkünse oyun exe'sine doğrudan gidilir (başlatıcı atlanır). Launcher pencereleri gizlenir; oyun görünür kalır.
@@ -2299,7 +2697,8 @@ function New-ResolveResult($Game, [string]$ErrorMessage) {
 }
 
 function Resolve-GameByToken($Games, [string]$Token, [switch]$ManualOnly) {
-    $pool = @($Games)
+    $Games = @($Games | Where-Object { $null -ne $_ })
+    $pool = $Games
     if ($ManualOnly) { $pool = @($Games | Where-Object { $_.Source -eq 'Manual' }) }
 
     if ($Token -match '^\d+$') {
@@ -2307,16 +2706,16 @@ function Resolve-GameByToken($Games, [string]$Token, [switch]$ManualOnly) {
         if ($n -ge 1 -and $n -le $Games.Count) {
             $g = $Games[$n - 1]
             if ($ManualOnly -and $g.Source -ne 'Manual') {
-                return New-ResolveResult $null ("#{0} ({1}) elle eklenen bir oyun değil; Steam/Epic/Riot kayıtları buradan silinmez." -f $n, $g.Name)
+                return New-ResolveResult $null ((L "#{0} ({1}) elle eklenen bir oyun değil; Steam/Epic/Riot kayıtları buradan silinmez.") -f $n, $g.Name)
             }
             return New-ResolveResult $g $null
         }
-        return New-ResolveResult $null "Listedeki numara geçersiz: $Token"
+        return New-ResolveResult $null ((L 'Listedeki numara geçersiz: {0}') -f $Token)
     }
 
     $exact = @($pool | Where-Object { $_.Name -eq $Token })
     if ($exact.Count -eq 1) { return New-ResolveResult $exact[0] $null }
-    if ($exact.Count -gt 1) { return New-ResolveResult $null "Birden fazla tam eşleşme: '$Token'" }
+    if ($exact.Count -gt 1) { return New-ResolveResult $null ((L 'Birden fazla tam eşleşme: ''{0}''') -f $Token) }
 
     $ci = @($pool | Where-Object { $_.Name -ieq $Token })
     if ($ci.Count -eq 1) { return New-ResolveResult $ci[0] $null }
@@ -2325,33 +2724,33 @@ function Resolve-GameByToken($Games, [string]$Token, [switch]$ManualOnly) {
     if ($part.Count -eq 1) { return New-ResolveResult $part[0] $null }
     if ($part.Count -gt 1) {
         $names = ($part | ForEach-Object { $_.Name }) -join ', '
-        return New-ResolveResult $null "Birden fazla eşleşme: $names. Daha net bir ad yazın."
+        return New-ResolveResult $null ((L 'Birden fazla eşleşme: {0}. Daha net bir ad yazın.') -f $names)
     }
-    return New-ResolveResult $null "Oyun bulunamadı: $Token"
+    return New-ResolveResult $null ((L 'Oyun bulunamadı: {0}') -f $Token)
 }
 
 function Invoke-RemoveGame([string]$Token) {
     if ([string]::IsNullOrWhiteSpace($Token)) {
-        throw "--remove için bir ad veya numara gerekir. Örnek: gaming --remove `"Oyun Adı`""
+        throw (L "--remove için bir ad veya numara gerekir. Örnek: gaming --remove `"Oyun Adı`"")
     }
     $games = Sort-GamesByPlaytime (Add-PlaytimeToGames (Get-VisibleGames))
     $resolved = Resolve-GameByToken $games $Token -ManualOnly
     if ($resolved.Error) { throw $resolved.Error }
     $game = $resolved.Game
     [void](Remove-ManualGameByName ([string]$game.Name))
-    Write-Ok ("Silindi: {0}" -f $game.Name)
+    Write-Ok ((L "Silindi: {0}") -f $game.Name)
 }
 
 function Invoke-SetDirect([string]$Token, [string]$ExePath) {
     if ([string]::IsNullOrWhiteSpace($Token) -or [string]::IsNullOrWhiteSpace($ExePath)) {
-        throw "Kullanım: gaming --direct <ad> `"<exe yolu>`""
+        throw (L "Kullanım: gaming --direct <ad> `"<exe yolu>`"")
     }
     $full = $ExePath
     try { $full = [System.IO.Path]::GetFullPath($ExePath) } catch { }
-    if (-not (Test-Path -LiteralPath $full)) { throw "Exe bulunamadı: $full" }
+    if (-not (Test-Path -LiteralPath $full)) { throw ((L 'Exe bulunamadı: {0}') -f $full) }
     $item = Get-Item -LiteralPath $full
     if ($item.Extension -notmatch '^\.exe$') {
-        throw "Doğrudan başlatma için bir .exe verin (gelen: $($item.Extension))."
+        throw ((L 'Doğrudan başlatma için bir .exe verin (gelen: {0}).') -f $($item.Extension))
     }
 
     $games = Sort-GamesByPlaytime (Add-PlaytimeToGames (Get-VisibleGames))
@@ -2360,9 +2759,9 @@ function Invoke-SetDirect([string]$Token, [string]$ExePath) {
     $game = $resolved.Game
     $config = Get-Config
     Set-DirectExe $config $game.Key $full
-    Write-Ok ("Doğrudan exe kaydedildi: {0}" -f $game.Name)
+    Write-Ok ((L "Doğrudan exe kaydedildi: {0}") -f $game.Name)
     Write-Host "  $full" -ForegroundColor DarkGray
-    Write-WarnMsg "Bazı oyunlar Steam / Epic / yayıncı başlatıcısı olmadan çalışmaz. Bu bir DRM aşımı değildir; oyun izin veriyorsa exe doğrudan açılır."
+    Write-WarnMsg (L "Bazı oyunlar Steam / Epic / yayıncı başlatıcısı olmadan çalışmaz. Bu bir DRM aşımı değildir; oyun izin veriyorsa exe doğrudan açılır.")
 }
 
 # --- Interactive list -------------------------------------------------------
@@ -2502,6 +2901,7 @@ function Get-SourceColor([string]$Source) {
         'Steam'  { return 'Blue' }
         'Epic'   { return 'DarkYellow' }
         'Manual' { return 'Magenta' }
+        'Folder' { return 'Magenta' }
         'Riot'   { return 'DarkRed' }
         'PSP'    { return 'DarkCyan' }
         default  { return 'Gray' }
@@ -2526,7 +2926,7 @@ function Get-ListLayout($Games) {
 function Get-RunningTag($Game, $RunningMap) {
     if ($null -eq $RunningMap) { return '' }
     $key = $Game.Key
-    if ($RunningMap.ContainsKey($key) -and $RunningMap[$key]) { return ' ● açık' }
+    if ($RunningMap.ContainsKey($key) -and $RunningMap[$key]) { return (L ' ● açık') }
     return ''
 }
 
@@ -2566,14 +2966,14 @@ function Write-GameRowLine($Row, [switch]$Selected) {
 
 function Show-GameTable($Games, [int]$SelectedIndex = -1, $RunningMap = $null) {
     if ($Games.Count -eq 0) {
-        Write-WarnMsg "Hiç oyun bulunamadı."
-        Write-Host "Steam, Epic veya Riot kütüphanesi taranır. Elle eklemek için:"
-        Write-Host '  gaming --add "C:\Yol\oyun.exe"' -ForegroundColor Cyan
+        Write-WarnMsg (L "Hiç oyun bulunamadı.")
+        Write-Host (L "Steam, Epic veya Riot kütüphanesi taranır. Elle eklemek için:")
+        Write-Host (L '  gaming --add "C:\Yol\oyun.exe"') -ForegroundColor Cyan
         return
     }
     $layout = Get-ListLayout $Games
     $pad = '   '
-    $header = ("{0}{1}  {2}  {3}  {4}" -f $pad, ('#'.PadLeft($layout.IdxW)), 'Oyun'.PadRight($layout.NameW), 'Kaynak'.PadRight($layout.SrcW), 'Süre')
+    $header = ("{0}{1}  {2}  {3}  {4}" -f $pad, ('#'.PadLeft($layout.IdxW)), (L 'Oyun').PadRight($layout.NameW), (L 'Kaynak').PadRight($layout.SrcW), (L 'Süre'))
     Write-Host ''
     Write-Host $header -ForegroundColor DarkGray
     Write-Host ('-' * [Math]::Min((Get-ConsoleWidth) - 1, $header.Length + 8)) -ForegroundColor DarkGray
@@ -2629,7 +3029,7 @@ function Invoke-ExePicker($Game) {
             }
         }
         if (-not $install -or -not (Test-Path -LiteralPath $install)) {
-            Write-ErrMsg "Bu oyun için kurulum klasörü bulunamadı."
+            Write-ErrMsg (L "Bu oyun için kurulum klasörü bulunamadı.")
             return $false
         }
 
@@ -2639,24 +3039,24 @@ function Invoke-ExePicker($Game) {
         if (-not $recommended) { $recommended = Find-HeuristicMainExe $install $Game.Name }
 
         Write-Host ''
-        Write-Host ("Exe seç: {0}" -f $Game.Name) -ForegroundColor Cyan
-        Write-Host "  0  (varsayılan — kaydı sıfırla, otomatik yol)" -ForegroundColor DarkGray
+        Write-Host ((L "Exe seç: {0}") -f $Game.Name) -ForegroundColor Cyan
+        Write-Host (L "  0  (varsayılan — kaydı sıfırla, otomatik yol)") -ForegroundColor DarkGray
         $i = 1
         $paths = @()
         foreach ($c in @($cands | Sort-Object Launcher, @{Expression='Length'; Descending=$true})) {
             $mark = ''
-            if ($current -and $c.Path -ieq $current) { $mark = ' [kayıtlı]' }
-            elseif ($recommended -and $c.Path -ieq $recommended) { $mark = ' [önerilen]' }
+            if ($current -and $c.Path -ieq $current) { $mark = (L ' [kayıtlı]') }
+            elseif ($recommended -and $c.Path -ieq $recommended) { $mark = (L ' [önerilen]') }
             $mb = [Math]::Round($c.Length / 1MB, 1)
             Write-Host ("  {0}  {1}  ({2} MB){3}" -f $i, $c.Rel, $mb, $mark)
             $paths += $c.Path
             $i++
         }
         if ($paths.Count -eq 0) {
-            Write-WarnMsg "Klasörde uygun bir .exe bulunamadı."
+            Write-WarnMsg (L "Klasörde uygun bir .exe bulunamadı.")
             return $false
         }
-        Write-Host -NoNewline "Numara (Enter = iptal, 0 = sıfırla): " -ForegroundColor Cyan
+        Write-Host -NoNewline (L "Numara (Enter = iptal, 0 = sıfırla): ") -ForegroundColor Cyan
         $line = [Console]::ReadLine()
         if ($null -eq $line -or $line.Trim() -eq '') { return $false }
         $t = $line.Trim()
@@ -2665,7 +3065,7 @@ function Invoke-ExePicker($Game) {
             $config = Get-Config
             Clear-DirectExe $config $Game.Key
             $Game.DirectExe = $null
-            Write-Ok "Doğrudan exe kaydı silindi; otomatik yol kullanılacak."
+            Write-Ok (L "Doğrudan exe kaydı silindi; otomatik yol kullanılacak.")
             return $true
         }
         if ($t -match '^\d+$') {
@@ -2674,11 +3074,11 @@ function Invoke-ExePicker($Game) {
                 $config = Get-Config
                 Set-DirectExe $config $Game.Key $paths[$n - 1]
                 $Game.DirectExe = $paths[$n - 1]
-                Write-Ok ("Doğrudan exe: {0}" -f $paths[$n - 1])
+                Write-Ok ((L "Doğrudan exe: {0}") -f $paths[$n - 1])
                 return $true
             }
         }
-        Write-ErrMsg "Geçersiz seçim."
+        Write-ErrMsg (L "Geçersiz seçim.")
         return $false
     } finally {
         if ($wasAlt) { Enter-AltScreen }
@@ -2698,7 +3098,7 @@ function Write-ProgressScreen([string]$Title, [string[]]$Lines, [string]$Hint) {
         $row++
     }
     $foot = $Hint
-    if (-not $foot) { $foot = 'Esc: listeye dön' }
+    if (-not $foot) { $foot = (L 'Esc: listeye dön') }
     for ($r = $row; $r -lt $h; $r++) {
         Append-AnsiLineTo $sb $r '' '' $w
     }
@@ -2713,38 +3113,38 @@ function Wait-LaunchProgress($Game) {
     while ($true) {
         $elapsed = [int]((Get-Date) - $started).TotalSeconds
         $lines = @(
-            ('  {0} Launcher gizli başlatılıyor…' -f [char]0x25B8),
-            ('  {0} Oyun yükleniyor… {1} sn' -f [char]0x25B8, $elapsed)
+            ((L '  {0} Launcher gizli başlatılıyor…') -f [char]0x25B8),
+            ((L '  {0} Oyun yükleniyor… {1} sn') -f [char]0x25B8, $elapsed)
         )
         if (Test-GameProcessRunning $Game) {
             $lines = @(
-                ('  {0} Launcher gizlendi' -f [char]0x2714),
-                ('  {0} Oyun açıldı' -f [char]0x2714)
+                ((L '  {0} Launcher gizlendi') -f [char]0x2714),
+                ((L '  {0} Oyun açıldı') -f [char]0x2714)
             )
-            Write-ProgressScreen $Game.Name $lines 'Listeye dönülüyor…'
+            Write-ProgressScreen $Game.Name $lines (L 'Listeye dönülüyor…')
             try { [void](Hide-LauncherWindows $Game) } catch { }
             Start-Sleep -Milliseconds 800
             return
         }
         if ($elapsed -ge $timeoutSec) {
             $lines = @(
-                ('  {0} Launcher gizli başlatıldı' -f [char]0x25B8),
-                ('  Zaman aşımı: oyun süreci henüz görünmedi ({0} sn). Listeye dönülüyor.' -f $elapsed)
+                ((L '  {0} Launcher gizli başlatıldı') -f [char]0x25B8),
+                ((L '  Zaman aşımı: oyun süreci henüz görünmedi ({0} sn). Listeye dönülüyor.') -f $elapsed)
             )
             $product = [string](Get-NoteProperty $Game 'Product' '')
             $src = ''
             try { $src = [string]$Game.Source } catch { $src = '' }
             if ($src -eq 'Riot' -and $product -eq 'league_of_legends') {
                 $lines += @(
-                    '  İpucu: Riot Client içinde «Oturumu açık tut» açık olmalı.',
-                    '  Oturum kapalıysa sadece Riot Client açılır; oyunu başlatmaz.'
+                    (L '  İpucu: Riot Client içinde «Oturumu açık tut» açık olmalı.'),
+                    (L '  Oturum kapalıysa sadece Riot Client açılır; oyunu başlatmaz.')
                 )
             }
-            Write-ProgressScreen $Game.Name $lines 'Oyun birazdan açılabilir; listeye dönebilirsiniz.'
+            Write-ProgressScreen $Game.Name $lines (L 'Oyun birazdan açılabilir; listeye dönebilirsiniz.')
             Start-Sleep -Milliseconds 2200
             return
         }
-        Write-ProgressScreen $Game.Name $lines 'Esc: listeye dön'
+        Write-ProgressScreen $Game.Name $lines (L 'Esc: listeye dön')
         try { [void](Hide-LauncherWindows $Game) } catch { }
 
         # Riot: resend the launch args on a short schedule (no waiting inside the resend).
@@ -2803,10 +3203,10 @@ function Invoke-GameListPrompt($Games) {
     try { $running = Get-RunningMap $all } catch { $running = @{} }
     Show-GameTable $all -RunningMap $running
     if ($all.Count -eq 0) { return }
-    Write-Host "Numara veya ad, d <no> = exe seç, q = çıkış" -ForegroundColor DarkGray
+    Write-Host (L "Numara veya ad, d <no> = exe seç, q = çıkış") -ForegroundColor DarkGray
     $view = $all
     while ($true) {
-        Write-Host -NoNewline "Seçim: " -ForegroundColor Cyan
+        Write-Host -NoNewline (L "Seçim: ") -ForegroundColor Cyan
         $line = [Console]::ReadLine()
         if ($null -eq $line) { return }
         $token = $line.Trim()
@@ -2816,7 +3216,7 @@ function Invoke-GameListPrompt($Games) {
             $rest = $null
             if ($token -match '^(d|exe)\s+(.+)$') { $rest = $Matches[2] }
             if (-not $rest) {
-                Write-Host -NoNewline "Hangi oyun (numara veya ad): " -ForegroundColor Cyan
+                Write-Host -NoNewline (L "Hangi oyun (numara veya ad): ") -ForegroundColor Cyan
                 $rest = [Console]::ReadLine()
                 if ($null -eq $rest) { continue }
                 $rest = $rest.Trim()
@@ -2831,7 +3231,7 @@ function Invoke-GameListPrompt($Games) {
             if ($token -notmatch '^\d+$') {
                 $filtered = @($all | Where-Object { $_.Name -like "*$token*" })
                 if ($filtered.Count -ge 1) {
-                    Write-Host ("{0} sonuç:" -f $filtered.Count) -ForegroundColor DarkGray
+                    Write-Host ((L "{0} sonuç:") -f $filtered.Count) -ForegroundColor DarkGray
                     Show-GameTable $filtered -RunningMap $running
                     $view = $filtered
                     continue
@@ -2842,7 +3242,7 @@ function Invoke-GameListPrompt($Games) {
         }
         try {
             Invoke-LaunchGame $resolved.Game
-            Write-Host "Listeye dönüldü. Başka bir oyun seçebilirsiniz (q = çıkış)." -ForegroundColor DarkGray
+            Write-Host (L "Listeye dönüldü. Başka bir oyun seçebilirsiniz (q = çıkış).") -ForegroundColor DarkGray
             try { $running = Get-RunningMap $all } catch { }
             $view = $all
             Show-GameTable $all -RunningMap $running
@@ -2895,11 +3295,11 @@ function Invoke-GameListInteractive($AllGames) {
             if ($filter -ne $prevFilter) { $needFull = $true }
             if ($window.Start -ne $prevStart) { $needFull = $true }
 
-            $header = 'gaming    Ara: '
-            if ($filter) { $header = 'gaming    Ara: ' + $filter }
-            $colHead = '   {0}  {1}  {2}  {3}' -f ('#'.PadLeft($layout.IdxW)), 'Oyun'.PadRight($layout.NameW), 'Kaynak'.PadRight($layout.SrcW), 'Süre'
+            $header = (L 'gaming    Ara: ')
+            if ($filter) { $header = (L 'gaming    Ara: ') + $filter }
+            $colHead = '   {0}  {1}  {2}  {3}' -f ('#'.PadLeft($layout.IdxW)), (L 'Oyun').PadRight($layout.NameW), (L 'Kaynak').PadRight($layout.SrcW), (L 'Süre')
             $rule = New-Object string('-', [Math]::Min($width - 1, 60))
-            $footer = '↑↓ seç   Enter başlat   yazarak süz   D/Tab exe   q/Esc çıkış'
+            $footer = (L '↑↓ seç   Enter başlat   yazarak süz   D/Tab exe   q/Esc çıkış')
             $selPrefix = Get-SelectedRowPrefix $true
 
             if ($needFull) {
@@ -2908,7 +3308,7 @@ function Invoke-GameListInteractive($AllGames) {
                 Append-AnsiLineTo $sb 2 $colHead ($script:Esc + '[90m') $width
                 Append-AnsiLineTo $sb 3 $rule ($script:Esc + '[90m') $width
                 if ($view.Count -eq 0) {
-                    Append-AnsiLineTo $sb $listTop '   (eşleşme yok)' ($script:Esc + '[90m') $width
+                    Append-AnsiLineTo $sb $listTop (L '   (eşleşme yok)') ($script:Esc + '[90m') $width
                     for ($k = 1; $k -lt $avail; $k++) {
                         Append-AnsiLineTo $sb ($listTop + $k) '' '' $width
                     }
@@ -3056,7 +3456,7 @@ function Invoke-GameListInteractive($AllGames) {
 
 
 function Invoke-GameList {
-    Write-Info "Oyunlar yükleniyor..."
+    Write-Info (L "Oyunlar yükleniyor...")
     $games = Sort-GamesByPlaytime (Add-PlaytimeToGames (Get-VisibleGames))
     if ($games.Count -eq 0) {
         Show-GameTable $games
@@ -3069,7 +3469,7 @@ function Invoke-GameList {
             return
         } catch {
             try { Exit-AltScreen } catch { }
-            Write-WarnMsg "Etkileşimli liste kullanılamadı; klasik moda geçiliyor."
+            Write-WarnMsg (L "Etkileşimli liste kullanılamadı; klasik moda geçiliyor.")
         }
     }
     Invoke-GameListPrompt $games
@@ -3165,6 +3565,239 @@ function Get-AddPathFromTokens([string[]]$Tokens) {
 
 # Elle oyun ekleme: hem CLI hem tepsi penceresi kullanır. Hata fırlatmaz, sonuç nesnesi döner.
 # Status: added | duplicate-name | duplicate-path | invalid
+# --- v6.2: kısayol / klasörden ana exe bulma ---------------------------------------
+
+function Find-MainExeInFolder([string]$Dir, [string]$Name) {
+    if (-not $Name) { $Name = [System.IO.Path]::GetFileName($Dir.TrimEnd('\', '/')) }
+    $hit = Find-HeuristicMainExe $Dir $Name
+    if ($hit) { return $hit }
+    $big = @(Get-InstallExeCandidates $Dir | Where-Object { -not $_.Launcher } | Sort-Object Length -Descending)
+    if ($big.Count -gt 0) { return $big[0].Path }
+    return $null
+}
+
+# Kısayol, klasör veya dosyadan eklenecek asıl yolu bulur: { Path; Name; Error }.
+# Parametreli kısayol olduğu gibi kalır: hedef exe tek başına aynı oyunu açmayabilir.
+function Resolve-GameFile([string]$Path) {
+    $r = [pscustomobject]@{ Path = $Path; Name = ''; Error = '' }
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $r }
+    $ext = [System.IO.Path]::GetExtension($Path)
+    $target = $Path
+    if ($ext -ieq '.url' -and (Test-FileExistsSafe $Path)) {
+        $r.Error = (L 'İnternet kısayolu eklenemez. Kurulu Steam ve Epic oyunları listeye kendiliğinden gelir.')
+        return $r
+    }
+    if ($ext -ieq '.lnk' -and (Test-FileExistsSafe $Path)) {
+        $r.Name = ([System.IO.Path]::GetFileNameWithoutExtension($Path) -replace '(?i)\s*-\s*(Kısayol|Shortcut)(\s*\(\d+\))?$', '').Trim()
+        $sc = $null
+        try { $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($Path) } catch { return $r }
+        $target = [string]$sc.TargetPath
+        if (-not $target) { $r.Error = (L 'Bu kısayol bir oyun dosyasını göstermiyor.'); return $r }
+        if (-not (Test-Path -LiteralPath $target)) { $r.Error = ((L 'Kısayolun hedefi bulunamadı: {0}') -f $target); return $r }
+        if ($sc.Arguments) { return $r }
+    }
+    if (Test-Path -LiteralPath $target -PathType Container) {
+        if (-not $r.Name) { $r.Name = [System.IO.Path]::GetFileName($target.TrimEnd('\', '/')) }
+        $main = Find-MainExeInFolder $target $r.Name
+        if (-not $main) { $r.Error = (L 'Bu klasörde oyun dosyası (.exe) bulunamadı.'); return $r }
+        $r.Path = $main
+        return $r
+    }
+    if ($ext -ieq '.lnk') {
+        # Kısayol launcher'ı gösteriyorsa yanındaki asıl oyunu seç.
+        if ($target -match '\.exe$' -and (Test-LauncherishExeName ([System.IO.Path]::GetFileNameWithoutExtension($target)))) {
+            $main = Find-HeuristicMainExe ([System.IO.Path]::GetDirectoryName($target)) $r.Name
+            if ($main) { $target = $main }
+        }
+        $r.Path = $target
+    }
+    return $r
+}
+
+# --- v6.2: ana oyun klasörü -------------------------------------------------------
+# config.json "gamesDir": yok = henüz sorulmadı, '' = kullanıcı istemedi, yol = izlenen klasör.
+# İçindeki her klasör, .exe ve kısayol bir oyundur. Liste her yüklenişte klasörün o anki haline uyar.
+
+function Test-GamesDirAsked { return ($null -ne (Get-Config).PSObject.Properties['gamesDir']) }
+function Get-GamesDir { return [string](Get-NoteProperty (Get-Config) 'gamesDir' '') }
+
+function Save-GamesDir([string]$Dir) {
+    $c = Get-Config
+    $c | Add-Member -NotePropertyName gamesDir -NotePropertyValue $Dir -Force
+    Save-Config $c
+}
+
+# Seçilemeyecek klasörler için neden; uygunsa ''.
+function Get-GamesDirProblem([string]$Dir) {
+    if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { return (L 'Klasör bulunamadı.') }
+    $d = $Dir.TrimEnd('\')
+    $bad = @($env:SystemDrive, $env:USERPROFILE, $env:ProgramFiles, ${env:ProgramFiles(x86)}, [Environment]::GetFolderPath('Desktop')) | Where-Object { $_ }
+    if ($bad -contains $d -or "$d\".StartsWith($env:WINDIR + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+        return (L 'Bu klasörde oyun olmayan çok sayıda program var. Yalnızca oyunların bulunduğu bir klasör seçin.')
+    }
+    return ''
+}
+
+function Get-DirectGameExes([string]$Dir) {
+    return @(Get-ChildItem -LiteralPath $Dir -File -Filter '*.exe' -ErrorAction SilentlyContinue | Where-Object { -not (Test-NonGameExeName $_.BaseName) })
+}
+
+function Get-GameSubDirs([string]$Dir) {
+    return @(Get-ChildItem -LiteralPath $Dir -Directory -ErrorAction SilentlyContinue |
+        Where-Object { -not (Test-IgnoredScanDir $_.Name) -and $_.Name -notmatch '(?i)^(bin|binaries|engine|win32|win64|x86|x64|\$.*)$' })
+}
+
+# Klasördeki oyun adayları: { Dir | File }. Exe'si olmayıp içinde birden çok oyun klasörü
+# veya kısayol bulunan alt klasör (ör. "Aksiyon") gruptur; içindekiler ayrı ayrı alınır.
+function Get-FolderEntries([string]$Root, [int]$Depth = 0) {
+    $out = @()
+    # Klasörün kendisi tek bir oyunsa bölme.
+    $exes = @(Get-DirectGameExes $Root)
+    if ($exes.Count -gt 0) {
+        foreach ($m in 'UnityPlayer.dll', 'steam_api.dll', 'steam_api64.dll', 'Engine') {
+            if (Test-Path -LiteralPath (Join-Path $Root $m)) { return @([pscustomobject]@{ Dir = $Root; File = '' }) }
+        }
+    }
+    foreach ($f in $exes) { $out += [pscustomobject]@{ Dir = ''; File = $f.FullName } }
+    foreach ($f in @(Get-ChildItem -LiteralPath $Root -File -Filter '*.lnk' -ErrorAction SilentlyContinue)) { $out += [pscustomobject]@{ Dir = ''; File = $f.FullName } }
+    foreach ($d in @(Get-GameSubDirs $Root)) {
+        $group = $false
+        if ($Depth -lt 2 -and @(Get-DirectGameExes $d.FullName).Count -eq 0) {
+            $games = @(Get-GameSubDirs $d.FullName | Where-Object { @(Get-DirectGameExes $_.FullName).Count -gt 0 })
+            $links = @(Get-ChildItem -LiteralPath $d.FullName -File -Filter '*.lnk' -ErrorAction SilentlyContinue)
+            $group = ($games.Count -ge 2 -or $links.Count -gt 0)
+        }
+        if ($group) { $out += @(Get-FolderEntries $d.FullName ($Depth + 1)) } else { $out += [pscustomobject]@{ Dir = $d.FullName; File = '' } }
+    }
+    return $out
+}
+
+# Oyun klasörünün asıl exe'si. Klasör değişmedikçe önbellekten gelir; yeni kopyalanan veya
+# exe'si bulunamayan klasör arada bir yeniden aranır.
+function Get-CachedMainExe([string]$Dir, $Cache) {
+    $now = [datetime]::UtcNow
+    $last = [System.IO.Directory]::GetLastWriteTimeUtc($Dir)
+    $subs = @(Get-ChildItem -LiteralPath $Dir -Directory -ErrorAction SilentlyContinue)
+    foreach ($s in $subs) { if ($s.LastWriteTimeUtc -gt $last) { $last = $s.LastWriteTimeUtc } }
+    $stamp = "$($subs.Count)|$($last.Ticks)"
+    $c = $Cache.Map[$Dir]
+    if ($null -ne $c) {
+        $age = ($now - [datetime]::new([long]$c.at, 'Utc')).TotalSeconds
+        $settled = ([datetime]::new([long]$c.at, 'Utc') - $last).TotalMinutes -gt 10
+        $limit = if (-not $settled) { 15 } elseif ($c.exe) { [double]::MaxValue } else { 300 }
+        if ($c.stamp -eq $stamp -and $age -ge 0 -and $age -lt $limit -and (-not $c.exe -or (Test-FileExistsSafe $c.exe))) { return [string]$c.exe }
+    }
+    $exe = [string](Find-MainExeInFolder $Dir '')
+    $Cache.Map[$Dir] = [pscustomobject]@{ dir = $Dir; stamp = $stamp; at = $now.Ticks; exe = $exe }
+    $Cache.Dirty = $true
+    return $exe
+}
+
+# İki kayıt aynı oyun mu: aynı exe veya biri diğerinin klasöründe.
+function Test-SameFolderGame($FolderGame, $Other) {
+    $dir = [string]$FolderGame.FolderDir
+    foreach ($n in 'Exe', 'Path', 'InstallDir') {
+        $p = [string](Get-NoteProperty $Other $n '')
+        if (-not $p) { continue }
+        if ($p -ieq [string]$FolderGame.Exe) { return $true }
+        if ($dir -and "$($p.TrimEnd('\'))\".StartsWith("$dir\", [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    return $false
+}
+
+# $Known: başka yoldan zaten listede olan oyunlar; onlar ikinci kez eklenmez.
+function Get-FolderGames([string]$Root, $Known = @()) {
+    if (-not $Root -or -not (Test-Path -LiteralPath $Root -PathType Container)) { return @() }
+    $Root = $Root.TrimEnd('\')
+    if ($Root.EndsWith(':')) { $Root += '\' }
+    $path = Join-Path $script:AppDataDir 'folder-cache.json'
+    $cache = @{ Map = @{}; Dirty = $false }
+    $saved = Read-JsonFile $path
+    foreach ($e in @(Get-NoteProperty $saved 'dirs' @())) { if ($null -ne $e) { $cache.Map[[string]$e.dir] = $e } }
+    $out = @(); $used = @{}
+    foreach ($e in @(Get-FolderEntries $Root)) {
+        $launch = ''; $name = ''
+        if ($e.Dir) {
+            $launch = Get-CachedMainExe $e.Dir $cache
+            $name = [System.IO.Path]::GetFileName($e.Dir.TrimEnd('\')) -replace '_', ' '
+        } else {
+            $r = Resolve-GameFile $e.File
+            if ($r.Error) { continue }
+            $launch = $r.Path; $name = $r.Name
+            if (-not $name) { $name = Get-DefaultGameNameFromPath $launch }
+        }
+        if (-not $launch) { continue }
+        $exe = Resolve-ShortcutTarget $launch
+        if ($exe -notmatch '(?i)\.(exe|bat)$' -or $exe.StartsWith($env:WINDIR + '\', [System.StringComparison]::OrdinalIgnoreCase) -or
+            (Test-NonGameExeName ([System.IO.Path]::GetFileNameWithoutExtension($exe)))) { continue }
+        if ($used.ContainsKey($exe)) { continue }
+        $src = if ($e.Dir) { $e.Dir } else { $e.File }
+        $g = [pscustomobject]@{
+            Key        = 'folder:' + $src.Substring([Math]::Min($src.Length, $Root.Length)).TrimStart('\')
+            Name       = $name
+            Source     = 'Folder'
+            AppId      = $null
+            Exe        = $exe
+            InstallDir = [System.IO.Path]::GetDirectoryName($exe)
+            Path       = $launch
+            FolderDir  = [string]$e.Dir
+        }
+        if ($e.Dir) { $g.InstallDir = $e.Dir }
+        if ($g.Key -eq 'folder:') { $g.Key += $name }
+        if (@($Known | Where-Object { Test-SameFolderGame $g $_ }).Count -gt 0) { continue }
+        # Kısayol, aynı klasördeki bir oyunu gösteriyorsa tek kayıt kalsın.
+        if (@($out | Where-Object { (Test-SameFolderGame $_ $g) -or (Test-SameFolderGame $g $_) }).Count -gt 0) { continue }
+        $used[$exe] = $true
+        $out += $g
+    }
+    if ($cache.Dirty) {
+        try { Write-JsonFile $path ([pscustomobject]@{ dirs = @($cache.Map.Values | Where-Object { Test-Path -LiteralPath $_.dir }) }) } catch { }
+    }
+    return $out
+}
+
+# Bırakılan klasörde birden çok oyun varsa her birinin klasörünü/dosyasını verir.
+function Expand-GameFolder([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return @($Path) }
+    # Kendi exe'si olan klasör tek oyundur; içinde en az iki oyun klasörü daha varsa değildir.
+    if (@(Get-DirectGameExes $Path).Count -gt 0 -and
+        @(Get-GameSubDirs $Path | Where-Object { @(Get-DirectGameExes $_.FullName).Count -gt 0 }).Count -lt 2) { return @($Path) }
+    $g = @(Get-FolderGames $Path)
+    if ($g.Count -lt 2) { return @($Path) }
+    return @($g | ForEach-Object { if ($_.FolderDir) { $_.FolderDir } else { $_.Path } })
+}
+
+function Test-LooksLikeGame([string]$Exe) {
+    if ($Exe -match '(?i)\\(games?|oyunlar?|steamapps)\\') { return $true }
+    $dir = [System.IO.Path]::GetDirectoryName($Exe)
+    foreach ($f in @('UnityPlayer.dll', 'steam_api.dll', 'steam_api64.dll', 'Engine\Binaries')) {
+        if (Test-Path -LiteralPath (Join-Path $dir $f)) { return $true }
+    }
+    return $false
+}
+
+# Masaüstündeki (kullanıcı + ortak) eklenebilir kısayollar; oyuna benzeyenler önce, zaten ekli olanlar hariç.
+function Get-DesktopShortcuts([string[]]$Dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) {
+    $have = @((Get-Config).manual | ForEach-Object { [string]$_.path })
+    $out = @()
+    foreach ($d in $Dirs) {
+        if (-not $d -or -not (Test-Path -LiteralPath $d)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue)) {
+            if ($f.Extension -notin '.lnk', '.exe') { continue }
+            $g = Resolve-GameFile $f.FullName
+            if ($g.Error) { continue }
+            $exe = Resolve-ShortcutTarget $g.Path
+            if ($exe -notmatch '\.(exe|bat|iso|cso|chd)$' -or $exe.StartsWith($env:WINDIR + '\', [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+            if ([System.IO.Path]::GetFileName($exe) -match '(?i)^(unins|setup|install)') { continue }
+            if ($have -contains $g.Path) { continue }
+            $n = $g.Name
+            if (-not $n) { $n = $f.BaseName }
+            $out += [pscustomobject]@{ Name = $n; File = $f.FullName; Target = $exe; Game = [bool](Test-LooksLikeGame $exe) }
+        }
+    }
+    return @($out | Sort-Object @{ Expression = 'Game'; Descending = $true }, Name)
+}
+
 function Add-GameFromPath([string]$Path, [string]$Name) {
     $mk = {
         param([bool]$Ok, [string]$Status, [string]$Message, [string]$GameName, [string]$FullPath, [string]$Existing)
@@ -3172,9 +3805,13 @@ function Add-GameFromPath([string]$Path, [string]$Name) {
     }
     $full = Resolve-UserPath $Path
     if ([string]::IsNullOrWhiteSpace($full)) {
-        return (& $mk $false 'invalid' 'Dosya yolu boş.' '' '' '')
+        return (& $mk $false 'invalid' (L 'Dosya yolu boş.') '' '' '')
     }
     try { $full = [System.IO.Path]::GetFullPath($full) } catch { }
+    $src = Resolve-GameFile $full
+    if ($src.Error) { return (& $mk $false 'invalid' $src.Error '' $full '') }
+    $full = $src.Path
+    if ([string]::IsNullOrWhiteSpace($Name)) { $Name = $src.Name }
     $err = $null
     if (-not (Test-SupportedLaunchPath $full ([ref]$err))) {
         return (& $mk $false 'invalid' ([string]$err) '' $full '')
@@ -3185,23 +3822,23 @@ function Add-GameFromPath([string]$Path, [string]$Name) {
     }
     $Name = ([string]$Name).Trim()
     if ([string]::IsNullOrWhiteSpace($Name)) {
-        return (& $mk $false 'invalid' 'Oyun adı boş olamaz.' '' $full '')
+        return (& $mk $false 'invalid' (L 'Oyun adı boş olamaz.') '' $full '')
     }
 
     $config = Get-Config
     $manual = @($config.manual)
     foreach ($item in $manual) {
         if ([string]$item.name -eq $Name) {
-            return (& $mk $false 'duplicate-name' ("Bu ad zaten kayıtlı: {0}." -f $Name) $Name $full ([string]$item.name))
+            return (& $mk $false 'duplicate-name' ((L "Bu ad zaten kayıtlı: {0}.") -f $Name) $Name $full ([string]$item.name))
         }
         if ([string]$item.path -ieq $full) {
-            return (& $mk $false 'duplicate-path' ("Bu yol zaten kayıtlı ({0})." -f $item.name) $Name $full ([string]$item.name))
+            return (& $mk $false 'duplicate-path' ((L "Bu yol zaten kayıtlı ({0}).") -f $item.name) $Name $full ([string]$item.name))
         }
     }
     $entry = [pscustomobject]@{ name = $Name; path = $full }
     $config.manual = @($manual + $entry)
     Save-Config $config
-    return (& $mk $true 'added' ("Eklendi: {0}" -f $Name) $Name $full '')
+    return (& $mk $true 'added' ((L "Eklendi: {0}") -f $Name) $Name $full '')
 }
 
 # Ekle penceresindeki canlı geri bildirim (yazdıkça çağrılır).
@@ -3210,33 +3847,40 @@ function Test-AddPathStatus([string]$Text) {
     if ([string]::IsNullOrWhiteSpace($p)) {
         return [pscustomobject]@{ Ok = $false; State = 'empty'; Message = ''; Path = '' }
     }
-    if (-not (Test-FileExistsSafe $p)) {
-        return [pscustomobject]@{ Ok = $false; State = 'missing'; Message = '✗ Yol bulunamadı'; Path = $p }
+    $src = Resolve-GameFile $p
+    if ($src.Error) { return [pscustomobject]@{ Ok = $false; State = 'unsupported'; Message = ('✗ ' + $src.Error); Path = $p } }
+    if (-not (Test-FileExistsSafe $src.Path)) {
+        return [pscustomobject]@{ Ok = $false; State = 'missing'; Message = (L '✗ Yol bulunamadı'); Path = $p }
     }
+    $found = (L '✓ Dosya bulundu')
+    if ($src.Path -ine $p) { $found = (L '✓ Ana dosya: ') + $src.Path }
+    $name = $src.Name
+    $p = $src.Path
+    if (-not $name) { $name = Get-DefaultGameNameFromPath $p }
     $err = $null
     if (-not (Test-SupportedLaunchPath $p ([ref]$err))) {
-        return [pscustomobject]@{ Ok = $false; State = 'unsupported'; Message = '✗ Desteklenmeyen dosya türü (.exe .lnk .iso .cso .chd)'; Path = $p }
+        return [pscustomobject]@{ Ok = $false; State = 'unsupported'; Message = (L '✗ Desteklenmeyen dosya türü (.exe .lnk .iso .cso .chd)'); Path = $p }
     }
-    return [pscustomobject]@{ Ok = $true; State = 'ok'; Message = '✓ Dosya bulundu'; Path = $p }
+    return [pscustomobject]@{ Ok = $true; State = 'ok'; Message = $found; Path = $p; Name = $name }
 }
 
 function Invoke-AddGame([string]$Path, [string]$Name) {
     if ([string]::IsNullOrWhiteSpace($Path)) {
-        throw "--add için bir yol gerekir. Örnek: gaming --add `"C:\Games\oyun.exe`""
+        throw (L "--add için bir yol gerekir. Örnek: gaming --add `"C:\Games\oyun.exe`"")
     }
     $r = Add-GameFromPath $Path $Name
     if ($r.Status -eq 'duplicate-path') {
-        Write-WarnMsg ("Bu yol zaten kayıtlı ({0})." -f $r.ExistingName)
+        Write-WarnMsg ((L "Bu yol zaten kayıtlı ({0}).") -f $r.ExistingName)
         return
     }
     if ($r.Status -eq 'duplicate-name') {
-        throw ("{0} Farklı bir ad için --name kullanın veya önce --remove ile silin." -f $r.Message)
+        throw ((L "{0} Farklı bir ad için --name kullanın veya önce --remove ile silin.") -f $r.Message)
     }
     if (-not $r.Ok) { throw $r.Message }
     Write-Ok $r.Message
     Write-Host "  $($r.Path)" -ForegroundColor DarkGray
     if ((Test-PspExtension $r.Path) -and -not (Find-PpssppExe)) {
-        Write-WarnMsg "PPSSPP bulunamadı; bu oyun PPSSPP kurulunca açılır."
+        Write-WarnMsg (L "PPSSPP bulunamadı; bu oyun PPSSPP kurulunca açılır.")
     }
 }
 
@@ -3302,6 +3946,7 @@ function Remove-HiddenKeys([string[]]$Keys, [switch]$All) {
 }
 
 function Remove-HiddenGames($Games) {
+    $Games = @($Games | Where-Object { $null -ne $_ })
     $h = @(Get-HiddenList)
     if ($h.Count -eq 0) { return @($Games) }
     $set = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
@@ -3327,12 +3972,14 @@ function Remove-GameFromList($Game) {
     $name = [string]$Game.Name
     if ([string]$Game.Source -eq 'Manual') {
         [void](Remove-ManualGameByName $name)
-        return [pscustomobject]@{ Ok = $true; Mode = 'removed'; Name = $name; Message = ("Silindi: {0}" -f $name) }
+        # Oyun ana klasörde de duruyorsa silinince oradan geri gelmesin.
+        foreach ($g in @(Get-FolderGames (Get-GamesDir) | Where-Object { Test-SameFolderGame $_ $Game })) { [void](Add-HiddenGame $g) }
+        return [pscustomobject]@{ Ok = $true; Mode = 'removed'; Name = $name; Message = ((L "Silindi: {0}") -f $name) }
     }
     if (Add-HiddenGame $Game) {
-        return [pscustomobject]@{ Ok = $true; Mode = 'hidden'; Name = $name; Message = ("Listeden gizlendi: {0}" -f $name) }
+        return [pscustomobject]@{ Ok = $true; Mode = 'hidden'; Name = $name; Message = ((L "Listeden gizlendi: {0}") -f $name) }
     }
-    return [pscustomobject]@{ Ok = $false; Mode = 'none'; Name = $name; Message = ("Gizlenemedi: {0}" -f $name) }
+    return [pscustomobject]@{ Ok = $false; Mode = 'none'; Name = $name; Message = ((L "Gizlenemedi: {0}") -f $name) }
 }
 
 # --unhide için: numara (gizli listedeki sıra), tam/kısmi ad, ya da hepsi.
@@ -3343,23 +3990,23 @@ function Resolve-HiddenToken($List, [string]$Token) {
     if ($t -match '^\d+$') {
         $n = [int]$t
         if ($n -ge 1 -and $n -le $items.Count) { return @($items[$n - 1]) }
-        throw "Gizli listedeki numara geçersiz: $t"
+        throw ((L 'Gizli listedeki numara geçersiz: {0}') -f $t)
     }
     $exact = @($items | Where-Object { [string]$_.name -ieq $t })
     if ($exact.Count -eq 1) { return $exact }
     $part = @($items | Where-Object { ([string]$_.name).IndexOf($t, [System.StringComparison]::CurrentCultureIgnoreCase) -ge 0 })
     if ($part.Count -eq 1) { return $part }
-    if ($part.Count -gt 1) { throw ("Birden fazla eşleşme: {0}. Daha net bir ad yazın." -f (($part | ForEach-Object { $_.name }) -join ', ')) }
-    throw "Gizli listede bulunamadı: $t"
+    if ($part.Count -gt 1) { throw ((L "Birden fazla eşleşme: {0}. Daha net bir ad yazın.") -f (($part | ForEach-Object { $_.name }) -join ', ')) }
+    throw ((L 'Gizli listede bulunamadı: {0}') -f $t)
 }
 
 function Invoke-ShowHidden {
     $list = @(Get-HiddenList)
     if ($list.Count -eq 0) {
-        Write-Host "Gizlenmiş oyun yok."
+        Write-Host (L "Gizlenmiş oyun yok.")
         return
     }
-    Write-Info "Gizlenen oyunlar (geri getirmek için: gaming --unhide <numara|ad|hepsi>):"
+    Write-Info (L "Gizlenen oyunlar (geri getirmek için: gaming --unhide <numara|ad|hepsi>):")
     for ($i = 0; $i -lt $list.Count; $i++) {
         Write-Host ("  {0,3}  {1}  [{2}]" -f ($i + 1), $list[$i].name, $list[$i].source)
     }
@@ -3367,13 +4014,13 @@ function Invoke-ShowHidden {
 
 function Invoke-UnhideGame([string]$Token) {
     if ([string]::IsNullOrWhiteSpace($Token)) {
-        throw "--unhide için bir numara, ad veya 'hepsi' gerekir. Liste: gaming --hidden"
+        throw (L "--unhide için bir numara, ad veya 'hepsi' gerekir. Liste: gaming --hidden")
     }
     $list = @(Get-HiddenList)
-    if ($list.Count -eq 0) { Write-Host "Gizlenmiş oyun yok."; return }
+    if ($list.Count -eq 0) { Write-Host (L "Gizlenmiş oyun yok."); return }
     $picked = @(Resolve-HiddenToken $list $Token)
     $n = Remove-HiddenKeys @($picked | ForEach-Object { [string]$_.key })
-    Write-Ok ("Geri getirildi: {0}" -f (($picked | ForEach-Object { $_.name }) -join ', '))
+    Write-Ok ((L "Geri getirildi: {0}") -f (($picked | ForEach-Object { $_.name }) -join ', '))
 }
 
 # Tepsi aramasına göre sıralı liste. Sayı yazılırsa, TAM (süzülmemiş) listedeki o numaralı oyun
@@ -3436,9 +4083,6 @@ public static class GamingShell
     [DllImport("shell32.dll")]
     private static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore store);
 
-    [DllImport("propsys.dll", CharSet = CharSet.Unicode)]
-    private static extern int InitPropVariantFromString(string psz, out PropVariant pv);
-
     [DllImport("ole32.dll")]
     private static extern int PropVariantClear(ref PropVariant pv);
 
@@ -3452,8 +4096,10 @@ public static class GamingShell
         PropertyKey key = new PropertyKey();
         key.fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
         key.pid = pid;
-        PropVariant pv;
-        Marshal.ThrowExceptionForHR(InitPropVariantFromString(value, out pv));
+        // InitPropVariantFromString bir DLL işlevi değil, yalnızca C++ başlığında; elle kurulur.
+        PropVariant pv = new PropVariant();
+        pv.vt = 31; // VT_LPWSTR; belleği PropVariantClear bırakır
+        pv.p1 = Marshal.StringToCoTaskMemUni(value);
         try { Marshal.ThrowExceptionForHR(store.SetValue(ref key, ref pv)); }
         finally { PropVariantClear(ref pv); }
     }
@@ -3498,13 +4144,13 @@ function Initialize-TrayShell {
         }
         $t.Shell = $true
     } catch {
-        Write-TrayLog ("Görev çubuğu kimliği derlenemedi (simge PowerShell'e düşebilir): " + $_.Exception.Message)
+        Write-TrayLog ((L "Görev çubuğu kimliği derlenemedi (simge PowerShell'e düşebilir): ") + $_.Exception.Message)
         return
     }
     try {
         $hr = [GamingShell]::SetAppId($script:TrayAppId)
-        if ($hr -ne 0) { Write-TrayLog ("SetCurrentProcessExplicitAppUserModelID hata kodu: " + $hr) }
-    } catch { Write-TrayLog ("AppUserModelID ayarlanamadı: " + $_.Exception.Message) }
+        if ($hr -ne 0) { Write-TrayLog ((L "SetCurrentProcessExplicitAppUserModelID hata kodu: ") + $hr) }
+    } catch { Write-TrayLog ((L "AppUserModelID ayarlanamadı: ") + $_.Exception.Message) }
 }
 
 # Her pencerenin HandleCreated olayında çağrılır: pencereye kimlik + simge atar.
@@ -3520,7 +4166,7 @@ function Set-TrayWindowIdentity($Form) {
             $iconRes = $iconPath + ',0'
         }
         [GamingShell]::ApplyWindowIdentity($Form.Handle, $script:TrayAppId, $relaunch, $iconRes, 'gaming')
-    } catch { Write-TrayLog ("Pencere kimliği ayarlanamadı: " + $_.Exception.Message) }
+    } catch { Write-TrayLog ((L "Pencere kimliği ayarlanamadı: ") + $_.Exception.Message) }
     try {
         if ($t.IconBig -and $t.IconSmall) {
             [GamingShell]::SetWindowIcons($Form.Handle, $t.IconBig.Handle, $t.IconSmall.Handle)
@@ -3619,14 +4265,20 @@ if (-not (Get-Command Invoke-LaunchGame -ErrorAction SilentlyContinue)) { . $Sel
 switch ($Work) {
     'load'    { Sort-GamesByPlaytime (Add-PlaytimeToGames (Get-VisibleGames)) }
     'running' { Get-RunningMap $Arg }
-    'launch'  { Invoke-LaunchGame $Arg -Quiet }
+    'launch'  { if (-not (Switch-ToRunningGame $Arg)) { Invoke-LaunchGame $Arg -Quiet } }
+    'front'   { Wait-GameFront $Arg }
+    'close'   {
+        $g = $Arg.Game
+        if ($null -eq $g) { $g = Find-GameToClose $Arg.Games $Arg.Front }
+        Stop-RunningGame $g
+    }
     'probe'   { 'ok' }
     default   { throw "Bilinmeyen iş: $Work" }
 }
 '@
 
 function New-TrayPool {
-    $pool = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspacePool(1, 3)
+    $pool = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspacePool(1, 5)
     $pool.Open()
     return $pool
 }
@@ -3692,132 +4344,24 @@ public class GamingTrayDarkColors : ProfessionalColorTable
     public override Color CheckSelectedBackground { get { return Rgb(0, 103, 140); } }
     public override Color CheckPressedBackground { get { return Rgb(0, 103, 140); } }
 }
-
-public static class GamingTrayNative
-{
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
-    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
-    private static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, string lParam);
-
-    public static void DarkTitleBar(IntPtr hwnd)
-    {
-        int v = 1;
-        if (DwmSetWindowAttribute(hwnd, 20, ref v, 4) != 0) { DwmSetWindowAttribute(hwnd, 19, ref v, 4); }
-    }
-
-    public static void DarkScrollbars(IntPtr hwnd) { SetWindowTheme(hwnd, "DarkMode_Explorer", null); }
-
-    public static void CueBanner(IntPtr hwnd, string text) { SendMessage(hwnd, 0x1501, new IntPtr(1), text); }
-}
 '@
 
 function Initialize-TrayNative {
-    if ('GamingTrayNative' -as [type]) { $script:T.Native = $true; return }
+    if ('GamingTrayDarkColors' -as [type]) { $script:T.Native = $true; return }
     try {
         Add-Type -TypeDefinition $script:TrayNativeSource -ReferencedAssemblies @('System.Windows.Forms', 'System.Drawing') -ErrorAction Stop
         $script:T.Native = $true
     } catch {
         $script:T.Native = $false
-        Write-TrayLog ("Yerel yardımcılar derlenemedi (koyu başlık/menü kapalı): " + $_.Exception.Message)
+        Write-TrayLog ((L "Yerel yardımcılar derlenemedi (koyu menü kapalı): ") + $_.Exception.Message)
     }
-}
-
-function Invoke-TrayNativeSafe([string]$Method, $Handle, [string]$Text) {
-    if (-not $script:T.Native) { return }
-    try {
-        switch ($Method) {
-            'title' { [GamingTrayNative]::DarkTitleBar($Handle) }
-            'scroll' { [GamingTrayNative]::DarkScrollbars($Handle) }
-            'cue' { [GamingTrayNative]::CueBanner($Handle, $Text) }
-        }
-    } catch { }
 }
 
 function Initialize-TrayColors {
-    $c = @{}
-    $c.Bg = [System.Drawing.Color]::FromArgb(32, 32, 32)
-    $c.Panel = [System.Drawing.Color]::FromArgb(43, 43, 43)
-    $c.Line = [System.Drawing.Color]::FromArgb(52, 52, 52)
-    $c.Border = [System.Drawing.Color]::FromArgb(61, 61, 61)
-    $c.Text = [System.Drawing.Color]::FromArgb(242, 242, 242)
-    $c.Dim = [System.Drawing.Color]::FromArgb(160, 160, 160)
-    $c.Sel = [System.Drawing.Color]::FromArgb(9, 71, 113)
-    $c.SelBar = [System.Drawing.Color]::FromArgb(96, 205, 255)
-    $c.Field = [System.Drawing.Color]::FromArgb(29, 29, 29)
-    $c.Btn = [System.Drawing.Color]::FromArgb(55, 55, 55)
-    $c.BtnBorder = [System.Drawing.Color]::FromArgb(78, 78, 78)
-    $c.Primary = [System.Drawing.Color]::FromArgb(0, 103, 140)
-    $c.PrimaryBorder = [System.Drawing.Color]::FromArgb(0, 130, 175)
-    $c.Ok = [System.Drawing.Color]::FromArgb(108, 203, 95)
-    $c.Bad = [System.Drawing.Color]::FromArgb(255, 120, 110)
-    $c.Menu = [System.Drawing.Color]::FromArgb(44, 44, 44)
-    $c.Steam = [System.Drawing.Color]::FromArgb(110, 170, 240)
-    $c.Epic = [System.Drawing.Color]::FromArgb(214, 178, 90)
-    $c.Riot = [System.Drawing.Color]::FromArgb(226, 96, 96)
-    $c.PSP = [System.Drawing.Color]::FromArgb(90, 190, 200)
-    $c.Manual = [System.Drawing.Color]::FromArgb(196, 130, 220)
-    $script:T.C = $c
-}
-
-function Get-TraySourceBrushColor([string]$Source) {
-    $c = $script:T.C
-    switch ($Source) {
-        'Steam' { return $c.Steam }
-        'Epic' { return $c.Epic }
-        'Riot' { return $c.Riot }
-        'PSP' { return $c.PSP }
-        'Manual' { return $c.Manual }
-        default { return $c.Dim }
+    $script:T.C = @{
+        Text = [System.Drawing.Color]::FromArgb(242, 242, 242)
+        Menu = [System.Drawing.Color]::FromArgb(44, 44, 44)
     }
-}
-
-function New-TrayButton([string]$Text, [int]$X, [int]$Y, [int]$W, [bool]$Primary) {
-    $c = $script:T.C
-    $b = New-Object System.Windows.Forms.Button
-    $b.Text = $Text
-    $b.Location = New-Object System.Drawing.Point($X, $Y)
-    $b.Size = New-Object System.Drawing.Size($W, 32)
-    $b.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-    $b.UseVisualStyleBackColor = $false
-    $b.ForeColor = $c.Text
-    if ($Primary) {
-        $b.BackColor = $c.Primary
-        $b.FlatAppearance.BorderColor = $c.PrimaryBorder
-    } else {
-        $b.BackColor = $c.Btn
-        $b.FlatAppearance.BorderColor = $c.BtnBorder
-    }
-    return $b
-}
-
-function New-TrayLabel([string]$Text, [int]$X, [int]$Y, [int]$W, [int]$H) {
-    $c = $script:T.C
-    $l = New-Object System.Windows.Forms.Label
-    $l.Text = $Text
-    $l.Location = New-Object System.Drawing.Point($X, $Y)
-    $l.Size = New-Object System.Drawing.Size($W, $H)
-    $l.ForeColor = $c.Text
-    $l.BackColor = [System.Drawing.Color]::Transparent
-    return $l
-}
-
-function Set-TrayStatus([string]$Text, [int]$Seconds) {
-    $t = $script:T
-    if ($null -eq $t.Hint) { return }
-    if ([string]::IsNullOrEmpty($Text)) {
-        $t.Hint.Text = 'Enter başlat   Del sil   Esc kapat'
-        $t.Hint.ForeColor = $t.C.Dim
-        $t.StatusUntil = $null
-        return
-    }
-    $t.Hint.Text = $Text
-    $t.Hint.ForeColor = $t.C.Text
-    $t.StatusUntil = (Get-Date).AddSeconds($Seconds)
 }
 
 function Show-TrayBalloon([string]$Title, [string]$Text, [bool]$IsError) {
@@ -3827,33 +4371,1650 @@ function Show-TrayBalloon([string]$Title, [string]$Text, [bool]$IsError) {
         $icon = [System.Windows.Forms.ToolTipIcon]::Info
         if ($IsError) { $icon = [System.Windows.Forms.ToolTipIcon]::Warning }
         $t.Notify.ShowBalloonTip(4000, $Title, $Text, $icon)
-    } catch { Write-TrayLog ("Balon gösterilemedi: " + $_.Exception.Message) }
+    } catch { Write-TrayLog ((L "Balon gösterilemedi: ") + $_.Exception.Message) }
+}
+
+# --- v6.2: kısayol ayarları (klavye + oyun kolu) -------------------------------
+# settings.json: { "hotkey": "Ctrl+Alt+G", "pad": "View+Menu", "mic": "", "lang": "tr|en" }   Boş metin = kapalı.
+
+$script:DefaultHotkey = 'Ctrl+Alt+G'
+$script:DefaultPad = 'View+Menu'
+
+function Get-SettingsPath { return (Join-Path $script:AppDataDir 'settings.json') }
+
+function Get-HotkeyKeyMap {
+    $m = [ordered]@{}
+    foreach ($i in 65..90) { $m[[string][char]$i] = $i }
+    foreach ($i in 0..9) { $m["$i"] = 48 + $i; $m["Num$i"] = 96 + $i }
+    foreach ($i in 1..24) { $m["F$i"] = 111 + $i }
+    $m['Space'] = 32; $m['PageUp'] = 33; $m['PageDown'] = 34; $m['End'] = 35; $m['Home'] = 36
+    $m['Left'] = 37; $m['Up'] = 38; $m['Right'] = 39; $m['Down'] = 40; $m['Insert'] = 45
+    return $m
+}
+
+# "Ctrl+Alt+G" -> { Ok; Text; Mods; Vk; Error }. Mods: Alt=1, Ctrl=2, Shift=4 (RegisterHotKey).
+function ConvertTo-HotkeySpec([string]$Text) {
+    $r = [pscustomobject]@{ Ok = $false; Text = ''; Mods = 0; Vk = 0; Error = '' }
+    $map = Get-HotkeyKeyMap
+    $mods = 0; $key = $null
+    foreach ($part in ($Text -split '\+')) {
+        $p = $part.Trim()
+        if ($p -ieq 'Ctrl') { $mods = $mods -bor 2 }
+        elseif ($p -ieq 'Alt') { $mods = $mods -bor 1 }
+        elseif ($p -ieq 'Shift') { $mods = $mods -bor 4 }
+        elseif ($null -eq $key -and $map.Contains($p)) { $key = @($map.Keys | Where-Object { $_ -ieq $p })[0] }
+        else { $r.Error = (L 'Harf, rakam, F1–F24 veya yön tuşlarından birini kullanın.'); return $r }
+    }
+    if ($null -eq $key) { $r.Error = (L 'Ctrl / Alt / Shift yanında bir tuş daha gerekir.'); return $r }
+    if (($mods -band 3) -eq 0 -and $key -notmatch '^F\d+$') {
+        $r.Error = (L 'Ctrl veya Alt ekleyin; yoksa bu tuş normal yazmayı engeller.'); return $r
+    }
+    # Türkçe klavyede AltGr = Ctrl+Alt: @, €, ₺, {, [ gibi karakterler yazılamaz olurdu.
+    if ($mods -eq 3 -and $key -match '^([QETASI]|\d)$') {
+        $r.Error = ((L 'Ctrl+Alt+{0}, AltGr+{1} ile aynıdır ve özel karakter yazmayı engeller.') -f $key, $key); return $r
+    }
+    $names = @()
+    if ($mods -band 2) { $names += 'Ctrl' }
+    if ($mods -band 1) { $names += 'Alt' }
+    if ($mods -band 4) { $names += 'Shift' }
+    $r.Text = (@($names) + $key) -join '+'
+    $r.Mods = $mods; $r.Vk = [int]$map[$key]; $r.Ok = $true
+    return $r
+}
+
+function Get-PadButtonMap {
+    return [ordered]@{
+        'View' = 0x20; 'Menu' = 0x10; 'Xbox' = 0x400; 'LB' = 0x100; 'RB' = 0x200; 'LS' = 0x40; 'RS' = 0x80
+        'Yukarı' = 1; 'Aşağı' = 2; 'Sol' = 4; 'Sağ' = 8; 'A' = 0x1000; 'B' = 0x2000; 'X' = 0x4000; 'Y' = 0x8000
+    }
+}
+
+function ConvertTo-PadText([int]$Mask) {
+    $map = Get-PadButtonMap
+    return (@($map.Keys | Where-Object { $Mask -band $map[$_] }) -join '+')
+}
+
+function ConvertTo-PadSpec([string]$Text) {
+    $r = [pscustomobject]@{ Ok = $false; Text = ''; Mask = 0; Error = '' }
+    $map = Get-PadButtonMap
+    $mask = 0; $count = 0
+    foreach ($part in ($Text -split '\+')) {
+        $p = $part.Trim()
+        if (-not $map.Contains($p)) { $r.Error = ((L 'Bilinmeyen kol düğmesi: {0}') -f $p); return $r }
+        if (-not ($mask -band $map[$p])) { $mask = $mask -bor $map[$p]; $count++ }
+    }
+    if ($count -lt 2 -and $mask -ne 0x400) {
+        $r.Error = (L 'Oyunda yanlışlıkla açılmasın diye en az iki düğmeye birlikte basın.'); return $r
+    }
+    $r.Mask = $mask; $r.Text = ConvertTo-PadText $mask; $r.Ok = $true
+    return $r
+}
+
+function Get-TraySettings {
+    $s = [pscustomobject]@{ hotkey = $script:DefaultHotkey; pad = $script:DefaultPad; mic = ''; lang = '' }
+    $d = Read-JsonFile (Get-SettingsPath)
+    if ($null -eq $d) { return $s }
+    $s.mic = [string](Get-NoteProperty $d 'mic' '')
+    $s.lang = [string](Get-NoteProperty $d 'lang' '')
+    foreach ($n in @('hotkey', 'pad')) {
+        if ($null -eq $d.PSObject.Properties[$n]) { continue }
+        $v = [string]$d.$n
+        if ($v -eq '') { $s.$n = ''; continue }
+        $spec = if ($n -eq 'pad') { ConvertTo-PadSpec $v } else { ConvertTo-HotkeySpec $v }
+        if ($spec.Ok) { $s.$n = $spec.Text }
+    }
+    return $s
+}
+
+function Save-TraySettings($Settings) { Write-JsonFile (Get-SettingsPath) $Settings }
+
+# --- v6.2: açık oyuna geçiş ------------------------------------------------------
+
+function Get-GameProcessIds($Game) {
+    if (Test-PspGame $Game) {
+        return @(Get-CimInstance Win32_Process -Filter "Name LIKE 'PPSSPPWindows%'" -ErrorAction SilentlyContinue |
+            Where-Object { Test-PspGameRunningIn $Game @([string]$_.CommandLine) } | ForEach-Object { [int]$_.ProcessId })
+    }
+    $ids = @()
+    foreach ($n in @(Get-KnownGameProcessNames $Game)) {
+        $ids += @(Get-Process -Name $n -ErrorAction SilentlyContinue | ForEach-Object { [int]$_.Id })
+    }
+    if ($ids.Count -eq 0) {
+        $ids += @(Get-MatchingGameProcesses -Exe (Get-NoteProperty $Game 'Exe' '') -InstallDir (Get-NoteProperty $Game 'InstallDir' '') |
+            ForEach-Object { [int]$_.ProcessId })
+    }
+    return $ids
+}
+
+# Oyun zaten açıksa ikinci kopya başlatmak yerine penceresini öne getirir.
+function Switch-ToRunningGame($Game) {
+    if (-not ('GamingInputHost' -as [type])) { return $false }
+    $ids = @(Get-GameProcessIds $Game)
+    if ($ids.Count -eq 0) { return $false }
+    return [GamingWindows]::FocusProcess([int[]]$ids)
+}
+
+# --- v6.2: açık oyunu kapatma ------------------------------------------------------
+
+# Başka programların da durduğu klasör (Masaüstü, oyun ana klasörü, sürücü kökü...):
+# buradaki bir oyunda yalnızca kendi exe'si kapatılır.
+function Test-SharedDir([string]$Dir) {
+    if (-not $Dir) { return $true }
+    $d = $Dir.TrimEnd('\')
+    if ($d -match '^[A-Za-z]:$' -or "$d\".StartsWith($env:WINDIR + '\', [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    $shared = @($env:USERPROFILE, (Join-Path $env:USERPROFILE 'Downloads'), $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA, $env:APPDATA, (Get-GamesDir))
+    foreach ($n in 'Desktop', 'CommonDesktopDirectory', 'MyDocuments') { $shared += [Environment]::GetFolderPath($n) }
+    return (@($shared | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') }) -contains $d)
+}
+
+# Yalnızca dosya yolu oyuna ait olan süreçler; ada göre eşleşme kapatmak için yeterli değildir.
+function Get-ClosableProcessIds($Game) {
+    if (Test-PspGame $Game) { return @(Get-GameProcessIds $Game) }
+    $dir = [string](Get-NoteProperty $Game 'InstallDir' '')
+    if (Test-SharedDir $dir) { $dir = '' }
+    $ids = @()
+    foreach ($n in 'Exe', 'DirectExe', 'WatchExe') {
+        $exe = [string](Get-NoteProperty $Game $n '')
+        if ($exe -and [System.IO.Path]::IsPathRooted($exe)) { $ids += @(Get-MatchingGameProcesses $exe $dir | ForEach-Object { [int]$_.ProcessId }) }
+    }
+    if ($ids.Count -eq 0 -and $dir) { $ids += @(Get-MatchingGameProcesses '' $dir | ForEach-Object { [int]$_.ProcessId }) }
+    return @($ids | Select-Object -Unique)
+}
+
+# "Close" / "Close game": öndeki oyun; öndeki pencere oyun değilse açık olan tek oyun.
+function Find-GameToClose($Games, [int]$ProcessId) {
+    $p = Get-CimInstance Win32_Process -Filter "ProcessId=$ProcessId" -ErrorAction SilentlyContinue
+    if ($p -and $p.ExecutablePath) {
+        foreach ($g in @($Games)) {
+            $dir = [string](Get-NoteProperty $g 'InstallDir' '')
+            if ($p.ExecutablePath -ieq [string](Get-NoteProperty $g 'Exe' '')) { return $g }
+            if (-not (Test-SharedDir $dir) -and $p.ExecutablePath.StartsWith($dir.TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase)) { return $g }
+        }
+    }
+    # Yolu okunamayan (yönetici) oyun: ada göre bul ki doğru mesaj verilsin.
+    if ($p -and -not $p.ExecutablePath) {
+        foreach ($g in @($Games)) { if (@(Get-GameProcessIds $g) -contains $ProcessId) { return $g } }
+    }
+    $open = @($Games | Where-Object { @(Get-ClosableProcessIds $_).Count -gt 0 })
+    if ($open.Count -eq 1) { return $open[0] }
+    if ($open.Count -gt 1) { throw (L 'Birden çok oyun açık. "Close" ve oyunun adını söyleyin.') }
+    throw (L 'Açık bir oyun bulunamadı.')
+}
+
+# Önce normal kapatır; süre dolunca hâlâ duruyorsa zorla kapatır. Dönüş: kullanıcıya mesaj.
+function Stop-RunningGame($Game, [int]$WaitSeconds = 8) {
+    $ids = @(Get-ClosableProcessIds $Game)
+    if ($ids.Count -eq 0) {
+        if (@(Get-GameProcessIds $Game).Count -gt 0) { throw ((L '{0} yönetici olarak çalışıyor; Windows kapatmaya izin vermiyor. Oyunu buradan başlatırsanız kapatılabilir.') -f $($Game.Name)) }
+        return ((L "{0} zaten açık değil.") -f $Game.Name)
+    }
+    $asked = $false
+    foreach ($p in @(Get-Process -Id $ids -ErrorAction SilentlyContinue)) {
+        try { if ($p.CloseMainWindow()) { $asked = $true } } catch { }
+    }
+    if (-not $asked) { $WaitSeconds = 1 }
+    $end = (Get-Date).AddSeconds($WaitSeconds)
+    while ((Get-Date) -lt $end) {
+        Start-Sleep -Milliseconds 300
+        if (@(Get-Process -Id $ids -ErrorAction SilentlyContinue).Count -eq 0) { break }
+    }
+    # Yeniden sorgula: bu arada numarası başka programa geçmiş bir süreç kapatılmasın.
+    $left = @(Get-ClosableProcessIds $Game)
+    if ($left.Count -eq 0) { return ((L "{0} kapatıldı.") -f $Game.Name) }
+    foreach ($i in $left) { try { Stop-Process -Id $i -Force -ErrorAction Stop } catch { } }
+    Start-Sleep -Milliseconds 700
+    if (@(Get-ClosableProcessIds $Game).Count -gt 0) { throw (L 'Windows izin vermedi; oyun yönetici olarak çalışıyor olabilir.') }
+    return ((L "{0} zorla kapatıldı.") -f $Game.Name)
+}
+
+# Başlatılan oyunu öne getirir ve tam ekran penceresini görev çubuğuna bildirir.
+# Arka plandan başlayan oyun öne geçemezse çerçevesiz tam ekranda görev çubuğu üstte kalır.
+# Kullanıcı bu sırada listeyi açarsa veya başka oyun başlatırsa (FrontTicket) bırakır.
+function Wait-GameFront($Game) {
+    if (-not ('GamingWindows' -as [type])) { return }
+    $ticket = [GamingWindows]::FrontTicket
+    $deadline = (Get-Date).AddSeconds(90)
+    $seen = $null; $tries = @{}; $marked = @{}
+    while ((Get-Date) -lt $deadline -and [GamingWindows]::FrontTicket -eq $ticket) {
+        $ids = @(Get-GameProcessIds $Game)
+        $h = [IntPtr]::Zero
+        if ($ids.Count -gt 0) { $h = [GamingWindows]::MainWindow([int[]]$ids) }
+        if ($h -ne [IntPtr]::Zero) {
+            if ($null -eq $seen) { $seen = Get-Date }
+            $k = [string]$h
+            if ([int]$tries[$k] -lt 6) {
+                if ([GamingWindows]::ForceForeground($h)) { $tries[$k] = 6 } else { $tries[$k] = 1 + [int]$tries[$k] }
+            }
+            if (-not $marked[$k] -and [GamingWindows]::CoversMonitor($h)) {
+                [void][GamingWindows]::ForceForeground($h)
+                [GamingWindows]::MarkFullscreen($h)
+                $marked[$k] = $true
+            }
+            # Açılış ekranından asıl pencereye geçiş için bir süre daha bak.
+            if (((Get-Date) - $seen).TotalSeconds -gt 25) { return }
+        }
+        Start-Sleep -Milliseconds 400
+    }
+}
+
+# --- v6.2: yerel giriş katmanı (RegisterHotKey + XInput) -------------------------
+
+$script:TrayVoiceSource = @'
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Speech.AudioFormat;
+using System.Speech.Recognition;
+using System.Threading;
+
+// Seçilen mikrofondan 16 kHz mono ses akışı. Ses yalnızca bellekten geçer, kaydedilmez.
+public sealed class GamingMic : Stream
+{
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct Caps { public ushort Mid, Pid; public uint Version; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name; public uint Formats; public ushort Channels, Reserved; }
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    private struct Format { public ushort Tag, Channels; public uint Rate, Bytes; public ushort Align, Bits, Extra; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Header { public IntPtr Data; public int Length, Recorded; public IntPtr User; public int Flags, Loops; public IntPtr Next, Reserved; }
+    [DllImport("winmm.dll")] private static extern int waveInGetNumDevs();
+    [DllImport("winmm.dll", CharSet = CharSet.Unicode)] private static extern int waveInGetDevCapsW(IntPtr id, out Caps c, int size);
+    [DllImport("winmm.dll")] private static extern int waveInOpen(out IntPtr h, int id, ref Format f, IntPtr cb, IntPtr inst, int flags);
+    [DllImport("winmm.dll")] private static extern int waveInPrepareHeader(IntPtr h, IntPtr hdr, int size);
+    [DllImport("winmm.dll")] private static extern int waveInUnprepareHeader(IntPtr h, IntPtr hdr, int size);
+    [DllImport("winmm.dll")] private static extern int waveInAddBuffer(IntPtr h, IntPtr hdr, int size);
+    [DllImport("winmm.dll")] private static extern int waveInStart(IntPtr h);
+    [DllImport("winmm.dll")] private static extern int waveInReset(IntPtr h);
+    [DllImport("winmm.dll")] private static extern int waveInClose(IntPtr h);
+    [DllImport("winmm.dll")] private static extern int waveInMessage(IntPtr h, int msg, out int id, out int flags);
+
+    private const int Count = 8, Size = 1600; // 50 ms
+    private static readonly int HeaderSize = Marshal.SizeOf(typeof(Header));
+    private readonly IntPtr[] headers = new IntPtr[Count];
+    private readonly Queue<byte> data = new Queue<byte>();
+    private readonly object gate = new object();
+    private readonly Thread pump;
+    private IntPtr handle;
+    private volatile bool stop, ended;
+    private double level = 2400;
+    // 0-1000: yükseltmeden önce duyulan en yüksek ses.
+    public int Peak { get; private set; }
+    private int loud, total, skip = 9600;
+    // Tavana vuran (bozulan) örneklerin binde oranı; açılıştaki çıt sesi sayılmaz.
+    public int Clipped { get { return total == 0 ? 0 : (int)(loud * 1000L / total); } }
+
+    public static string[] Names()
+    {
+        List<string> r = new List<string>();
+        for (int i = 0; i < waveInGetNumDevs(); i++) { Caps c; r.Add(waveInGetDevCapsW((IntPtr)i, out c, Marshal.SizeOf(typeof(Caps))) == 0 ? c.Name : ""); }
+        return r.ToArray();
+    }
+
+    // Windows'un varsayılan mikrofonunun sırası.
+    public static int DefaultIndex()
+    {
+        int id, flags;
+        return waveInMessage((IntPtr)(-1), 0x2015, out id, out flags) == 0 ? id : -1;
+    }
+
+    // Test: hazır ses, mikrofon gibi Finish'e kadar açık kalan akıştan verilir.
+    public GamingMic(byte[] pcm) { Feed(pcm, pcm.Length); }
+
+    // -1 = Windows varsayılanı.
+    public GamingMic(int device)
+    {
+        Format f = new Format();
+        f.Tag = 1; f.Channels = 1; f.Rate = 16000; f.Bits = 16; f.Align = 2; f.Bytes = 32000;
+        int e = waveInOpen(out handle, device, ref f, IntPtr.Zero, IntPtr.Zero, 0);
+        if (e != 0) throw new InvalidOperationException("waveInOpen " + e);
+        for (int i = 0; i < Count; i++)
+        {
+            Header h = new Header();
+            h.Data = Marshal.AllocHGlobal(Size);
+            h.Length = Size;
+            headers[i] = Marshal.AllocHGlobal(HeaderSize);
+            Marshal.StructureToPtr(h, headers[i], false);
+            waveInPrepareHeader(handle, headers[i], HeaderSize);
+            waveInAddBuffer(handle, headers[i], HeaderSize);
+        }
+        waveInStart(handle);
+        pump = new Thread(Pump);
+        pump.IsBackground = true;
+        pump.Start();
+    }
+
+    // Kısık mikrofonu yükseltir: hedef, son duyulan en yüksek sese göre ayarlanır.
+    private void Feed(byte[] b, int length)
+    {
+        int top = 0;
+        int hot = 0;
+        for (int i = 0; i + 1 < length; i += 2)
+        {
+            int a = Math.Abs((int)BitConverter.ToInt16(b, i));
+            top = Math.Max(top, a);
+            if (a > 32000) hot++;
+        }
+        if (skip > 0) skip -= length;
+        else if (top > 1500) { loud += hot; total += length / 2; }
+        level = Math.Max(Math.Max(level * 0.98, top), 1200);
+        double gain = Math.Max(1, Math.Min(10, 12000 / level));
+        lock (gate)
+        {
+            Peak = Math.Max(Peak, top * 1000 / 32768);
+            for (int i = 0; i + 1 < length; i += 2)
+            {
+                int v = Math.Max(-32768, Math.Min(32767, (int)(BitConverter.ToInt16(b, i) * gain)));
+                data.Enqueue((byte)v);
+                data.Enqueue((byte)(v >> 8));
+            }
+            Monitor.PulseAll(gate);
+        }
+    }
+
+    private void Pump()
+    {
+        int n = 0;
+        byte[] b = new byte[Size];
+        while (!stop)
+        {
+            Header h = (Header)Marshal.PtrToStructure(headers[n], typeof(Header));
+            if ((h.Flags & 1) == 0) { Thread.Sleep(10); continue; }
+            Marshal.Copy(h.Data, b, 0, h.Recorded);
+            Feed(b, h.Recorded);
+            waveInAddBuffer(handle, headers[n], HeaderSize);
+            n = (n + 1) % Count;
+        }
+        waveInReset(handle);
+        foreach (IntPtr p in headers)
+        {
+            Header h = (Header)Marshal.PtrToStructure(p, typeof(Header));
+            waveInUnprepareHeader(handle, p, HeaderSize);
+            Marshal.FreeHGlobal(h.Data);
+            Marshal.FreeHGlobal(p);
+        }
+        waveInClose(handle);
+        lock (gate) { ended = true; Monitor.PulseAll(gate); }
+    }
+
+    // Mikrofonu kapatır; okunan akış elindekini verip biter.
+    public void Finish()
+    {
+        stop = true;
+        if (pump == null) lock (gate) { ended = true; Monitor.PulseAll(gate); }
+    }
+
+    public override int Read(byte[] buffer, int offset, int count)
+    {
+        lock (gate)
+        {
+            while (data.Count < count && !ended) Monitor.Wait(gate, 200);
+            int n = Math.Min(count, data.Count);
+            for (int i = 0; i < n; i++) buffer[offset + i] = data.Dequeue();
+            return n;
+        }
+    }
+    protected override void Dispose(bool disposing) { Finish(); base.Dispose(disposing); }
+    public override bool CanRead { get { return true; } }
+    public override bool CanSeek { get { return false; } }
+    public override bool CanWrite { get { return false; } }
+    public override long Length { get { return -1; } }
+    public override long Position { get { return 0; } set { } }
+    public override long Seek(long o, SeekOrigin w) { return 0; }
+    public override void SetLength(long v) { }
+    public override void Write(byte[] b, int o, int c) { }
+    public override void Flush() { }
+}
+
+// Windows'un çevrimdışı İngilizce ses tanıması. Mikrofon yalnızca Start ile bitiş arasında açıktır.
+public sealed class GamingVoice : IDisposable
+{
+    private readonly SpeechRecognitionEngine engine;
+    private volatile bool done;
+    private GamingMic mic;
+    public int Peak { get { return mic == null ? 0 : mic.Peak; } }
+    public int Clipped { get { return mic == null ? 0 : mic.Clipped; } }
+    public string Text = "";
+    public double Confidence;
+    public string Error = "";
+    public bool Listening { get; private set; }
+    // Sonuç bir kez alınır.
+    public bool TakeResult()
+    {
+        if (!done) return false;
+        done = false;
+        Listening = false;
+        if (mic != null) mic.Finish();
+        try { engine.SetInputToNull(); } catch (InvalidOperationException) { }
+        return true;
+    }
+
+    public static string FindCulture()
+    {
+        foreach (RecognizerInfo r in SpeechRecognitionEngine.InstalledRecognizers())
+            if (r.Culture.TwoLetterISOLanguageName == "en") return r.Culture.Name;
+        return "";
+    }
+
+    public GamingVoice()
+    {
+        engine = new SpeechRecognitionEngine(new CultureInfo(FindCulture()));
+        // Aksanlı söz elenmesin; düşük güveni program sorarak çözer.
+        engine.UpdateRecognizerSetting("CFGConfidenceRejectionThreshold", 0);
+        engine.InitialSilenceTimeout = TimeSpan.FromSeconds(6);
+        engine.BabbleTimeout = TimeSpan.FromSeconds(8);
+        engine.EndSilenceTimeout = TimeSpan.FromMilliseconds(350);
+        engine.RecognizeCompleted += delegate(object s, RecognizeCompletedEventArgs e)
+        {
+            if (e.Error != null) Error = e.Error.Message;
+            if (!e.Cancelled && e.Result != null) { Text = e.Result.Text; Confidence = e.Result.Confidence; }
+            done = true;
+        };
+    }
+
+    public void Start(string[] names, string[] openNames, GamingMic source)
+    {
+        if (Listening) return;
+        Text = ""; Error = ""; Confidence = 0; done = false;
+        CultureInfo en = engine.RecognizerInfo.Culture;
+        GrammarBuilder play = new GrammarBuilder(new Choices("play", "launch", "lunch")), close = new GrammarBuilder(new Choices("close", "cloze"));
+        play.Culture = close.Culture = en;
+        play.Append(new Choices(names));
+        List<string> what = new List<string>(openNames);
+        what.Add("game");
+        what.Add("the game");
+        close.Append(new GrammarBuilder(new Choices(what.ToArray())), 0, 1); // tek başına "close" da olur
+        GrammarBuilder g = new GrammarBuilder(new Choices(play, close));
+        g.Culture = en;
+        engine.UnloadAllGrammars();
+        engine.LoadGrammar(new Grammar(g));
+        mic = source;
+        engine.SetInputToAudioStream(mic, new SpeechAudioFormatInfo(16000, AudioBitsPerSample.Sixteen, AudioChannel.Mono));
+        engine.RecognizeAsync(RecognizeMode.Single);
+        Listening = true;
+    }
+
+    // Söylenen kısım çözülür, sonra mikrofon kapanır.
+    public void Stop()
+    {
+        GamingMic m = mic;
+        if (Listening) ThreadPool.QueueUserWorkItem(delegate { Thread.Sleep(250); m.Finish(); });
+    }
+
+    public void Cancel()
+    {
+        if (!Listening) return;
+        mic.Finish();
+        engine.RecognizeAsyncCancel();
+        Text = "";
+        done = true;
+        TakeResult();
+    }
+
+    public void Dispose() { engine.Dispose(); }
+}
+'@
+
+$script:TrayInputSource = @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+public class GamingRow : System.ComponentModel.INotifyPropertyChanged
+{
+    public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+    public object Game { get; set; }
+    public string Number { get; set; }
+    public string Name { get; set; }
+    public string Source { get; set; }
+    public string Time { get; set; }
+    public string Letter { get; set; }
+    public string Detail { get; set; }
+    public object Icon { get; set; }
+    public string Tint { get; set; }
+    private string status = "";
+    public string Status
+    {
+        get { return status; }
+        set
+        {
+            if (status == value) return;
+            status = value;
+            if (PropertyChanged != null) PropertyChanged(this, new System.ComponentModel.PropertyChangedEventArgs("Status"));
+        }
+    }
+}
+
+// Düğme durumundan eylem üretir; donanımdan bağımsızdır (testler doğrudan çağırır).
+public sealed class GamingPadLogic
+{
+    public int Combo;
+    public bool Capture, Cancel;
+    private int prev, captured, navDir;
+    private long comboSince = -1, askSince = -1, navNext;
+    private bool comboFired, talk, askFired;
+
+    public List<string> Step(int b, int stickY, long now, bool active)
+    {
+        List<string> acts = new List<string>();
+        int pressed = b & ~prev;
+        prev = b;
+        if (Capture)
+        {
+            captured |= b;
+            if (b == 0 && captured != 0)
+            {
+                acts.Add("capture:" + captured);
+                captured = 0;
+                Capture = false;
+            }
+            return acts;
+        }
+        captured = 0;
+        if (Cancel && pressed == 0x2000) { Cancel = false; acts.Add("voicecancel"); return acts; }
+        // Listede Y, her yerde View+Y: basılıyken dinlenir.
+        bool ask = (b & 0x8020) == 0x8020;
+        if (!ask) { askSince = -1; askFired = false; }
+        else if (askSince < 0) askSince = now;
+        else if (!askFired && !talk && now - askSince >= 250) { askFired = true; talk = true; acts.Add("voice"); }
+        if (talk && (b & 0x8000) == 0) { talk = false; acts.Add("voiceend"); }
+
+        bool combo = Combo != 0 && (b & Combo) == Combo;
+        if (combo)
+        {
+            if (comboSince < 0) comboSince = now;
+            if (!comboFired && now - comboSince >= 250) { comboFired = true; acts.Add("toggle"); }
+        }
+        else { comboSince = -1; comboFired = false; }
+
+        int dir = 0;
+        if ((b & 1) != 0 || stickY > 16000) dir = -1;
+        else if ((b & 2) != 0 || stickY < -16000) dir = 1;
+        if (!active || combo) { navDir = dir; navNext = now + 380; return acts; }
+
+        if (dir != navDir)
+        {
+            navDir = dir;
+            navNext = now + 380;
+            if (dir != 0) acts.Add(dir < 0 ? "up" : "down");
+        }
+        else if (dir != 0 && now >= navNext) { navNext = now + 90; acts.Add(dir < 0 ? "up" : "down"); }
+
+        // Yalnızca tek başına basılan düğme: birleşimlerin parçası eylem başlatmasın.
+        if (pressed != 0 && pressed == b)
+        {
+            if (b == 0x100) acts.Add("pageup");
+            else if (b == 0x200) acts.Add("pagedown");
+            else if (b == 0x1000) acts.Add("launch");
+            else if (b == 0x2000) acts.Add("close");
+            else if (b == 0x4000) acts.Add("menu");
+            else if (b == 0x8000) { talk = true; acts.Add("voice"); }
+        }
+        return acts;
+    }
+}
+
+public sealed class GamingInputHost : NativeWindow, IDisposable
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PadState { public uint Packet; public ushort Buttons; public byte LT; public byte RT; public short LX; public short LY; public short RX; public short RY; public uint Pad; }
+
+    // Sıra no 100 = XInputGetStateEx: Xbox düğmesini de bildirir. Yoksa resmi işlev kullanılır.
+    [DllImport("xinput1_4.dll", EntryPoint = "#100")]
+    private static extern int GetStateEx(int index, out PadState state);
+    [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")]
+    private static extern int GetState(int index, out PadState state);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterHotKey(IntPtr hwnd, int id, uint mods, uint vk);
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr hwnd, int id);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    public readonly GamingPadLogic Logic = new GamingPadLogic();
+    public Action<string> OnAction;
+    public IntPtr ListHandle;
+    public bool PadConnected { get; private set; }
+
+    private readonly Timer timer = new Timer();
+    private readonly bool[] slots = new bool[4];
+    private readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+    private long nextScan;
+    private bool useEx = true, registered, talkKey, talkOn, keysBefore;
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int key);
+
+    // Ctrl+Alt+V: basılı tutulduğu sürece dinlenir.
+    // Geri sayım sırasında Esc ve kolda B iptal eder.
+    public void SetCancel(bool on)
+    {
+        Logic.Cancel = on;
+        UnregisterHotKey(Handle, 3);
+        if (on) RegisterHotKey(Handle, 3, 0x4000, 0x1B);
+    }
+
+    public bool EnableTalkKey() { talkOn = RegisterHotKey(Handle, 2, 0x4003, 0x56); return talkOn; }
+
+    public GamingInputHost()
+    {
+        CreateHandle(new CreateParams());
+        timer.Interval = 50;
+        timer.Tick += delegate { Poll(); };
+        timer.Start();
+    }
+
+    public bool SetHotkey(int mods, int vk)
+    {
+        if (registered) { UnregisterHotKey(Handle, 1); registered = false; }
+        if (vk == 0) return true;
+        registered = RegisterHotKey(Handle, 1, (uint)mods | 0x4000, (uint)vk); // 0x4000 = basılı tutunca yineleme yok
+        return registered;
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x0312)
+        {
+            int id = (int)m.WParam;
+            if (id == 2) { talkKey = true; Fire("voice"); } else if (id == 3) Fire("voicecancel"); else Fire("toggle");
+            return;
+        }
+        base.WndProc(ref m);
+    }
+
+    private void Fire(string action) { if (OnAction != null) OnAction(action); }
+
+    private bool Read(int i, out PadState s)
+    {
+        if (useEx)
+        {
+            try { return GetStateEx(i, out s) == 0; }
+            catch (EntryPointNotFoundException) { useEx = false; }
+        }
+        return GetState(i, out s) == 0;
+    }
+
+    private void Poll()
+    {
+        try
+        {
+            // Bazı oyunlar genel kısayolları kapatır (RIDEV_NOHOTKEYS): tuşlara doğrudan da bakılır.
+            bool keys = talkOn && GetAsyncKeyState(0x56) < 0 && GetAsyncKeyState(0x11) < 0 && GetAsyncKeyState(0x12) < 0;
+            if (keys && !keysBefore && !talkKey) { talkKey = true; Fire("voice"); }
+            keysBefore = keys;
+            if (talkKey && GetAsyncKeyState(0x56) >= 0) { talkKey = false; Fire("voiceend"); }
+            long now = clock.ElapsedMilliseconds;
+            // Boş yuvaları sormak pahalıdır: 2 saniyede bir.
+            bool scan = now >= nextScan;
+            if (scan) nextScan = now + 2000;
+            int buttons = 0, y = 0;
+            bool any = false;
+            for (int i = 0; i < 4; i++)
+            {
+                if (!slots[i] && !scan) continue;
+                PadState s;
+                slots[i] = Read(i, out s);
+                if (!slots[i]) continue;
+                any = true;
+                buttons |= s.Buttons;
+                if (Math.Abs((int)s.LY) > Math.Abs(y)) y = s.LY;
+            }
+            PadConnected = any;
+            bool active = ListHandle != IntPtr.Zero && GetForegroundWindow() == ListHandle;
+            int want = (any && (active || Logic.Capture)) ? 15 : 50;
+            if (timer.Interval != want) timer.Interval = want;
+            foreach (string a in Logic.Step(buttons, y, now, active)) Fire(a);
+        }
+        catch (DllNotFoundException) { timer.Stop(); }
+        catch (EntryPointNotFoundException) { timer.Stop(); }
+    }
+
+    public void Dispose()
+    {
+        timer.Dispose();
+        SetHotkey(0, 0);
+        UnregisterHotKey(Handle, 2);
+        UnregisterHotKey(Handle, 3);
+        DestroyHandle();
+    }
+}
+
+// Windows'un klasör seçme penceresi. Vazgeçilirse boş metin.
+public static class GamingFolderPicker
+{
+    [ComImport, Guid("42f85136-db7e-439c-85f1-e4075d135fc8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IFileDialog
+    {
+        [PreserveSig] int Show(IntPtr owner);
+        void SetFileTypes(uint n, IntPtr types); void SetFileTypeIndex(uint i); void GetFileTypeIndex(out uint i);
+        void Advise(IntPtr events, out uint cookie); void Unadvise(uint cookie);
+        void SetOptions(uint o); void GetOptions(out uint o);
+        void SetDefaultFolder(IShellItem i); void SetFolder(IShellItem i); void GetFolder(out IShellItem i); void GetCurrentSelection(out IShellItem i);
+        void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string s); void GetFileName(out IntPtr s);
+        void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string s); void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string s); void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string s);
+        void GetResult(out IShellItem i);
+    }
+    [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItem
+    {
+        void BindToHandler(IntPtr bc, ref Guid h, ref Guid r, out IntPtr v); void GetParent(out IShellItem p);
+        void GetDisplayName(uint kind, [MarshalAs(UnmanagedType.LPWStr)] out string name);
+    }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    private static extern void SHCreateItemFromParsingName(string path, IntPtr bc, ref Guid iid, out IShellItem item);
+
+    public static string Pick(IntPtr owner, string title, string start)
+    {
+        IFileDialog d = (IFileDialog)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")));
+        try
+        {
+            uint o;
+            d.GetOptions(out o);
+            d.SetOptions(o | 0x20 | 0x40);
+            d.SetTitle(title);
+            if (!string.IsNullOrEmpty(start) && System.IO.Directory.Exists(start))
+            {
+                Guid iid = typeof(IShellItem).GUID;
+                IShellItem from;
+                SHCreateItemFromParsingName(start, IntPtr.Zero, ref iid, out from);
+                d.SetFolder(from);
+            }
+            if (d.Show(owner) != 0) return "";
+            IShellItem r;
+            string path;
+            d.GetResult(out r);
+            r.GetDisplayName(0x80058000, out path);
+            return path;
+        }
+        finally { Marshal.ReleaseComObject(d); }
+    }
+}
+
+public static class GamingWindows
+{
+    private delegate bool EnumProc(IntPtr h, IntPtr l);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect { public int L, T, R, B; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { public int Size; public Rect Full, Work; public uint Flags; }
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out Rect r);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr h, int cmd);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr m, ref MonitorInfo info);
+    [ComImport, Guid("602D4995-B13A-429b-A66E-1935E44F4317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface ITaskbarList2
+    {
+        void HrInit(); void AddTab(IntPtr h); void DeleteTab(IntPtr h); void ActivateTab(IntPtr h); void SetActiveAlt(IntPtr h);
+        void MarkFullscreenWindow(IntPtr h, [MarshalAs(UnmanagedType.Bool)] bool on);
+    }
+
+    public static volatile int FrontTicket;
+
+    [DllImport("dwmapi.dll")] private static extern int DwmFlush();
+    // Gizlenen pencere ekrandan gerçekten kalksın (iki kare).
+    public static void WaitForDesktop() { DwmFlush(); DwmFlush(); }
+
+    [DllImport("user32.dll")] private static extern IntPtr GetShellWindow();
+    [DllImport("user32.dll", EntryPoint = "GetWindowThreadProcessId")] private static extern uint WindowPid(IntPtr h, out uint pid);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetStyle(IntPtr h, int i);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int SetStyle(IntPtr h, int i, int v);
+    // Tıklanınca bile odak almaz, Alt+Tab'da görünmez.
+    public static void NoActivate(IntPtr h) { SetStyle(h, -20, GetStyle(h, -20) | 0x08000000 | 0x80); }
+    public static int ForegroundPid() { uint p; WindowPid(GetForegroundWindow(), out p); return (int)p; }
+
+    // Önde masaüstü dışında tam ekran bir pencere (oyun) var mı?
+    public static bool FullscreenInFront()
+    {
+        IntPtr h = GetForegroundWindow();
+        uint a, b;
+        WindowPid(h, out a);
+        WindowPid(GetShellWindow(), out b);
+        return h != IntPtr.Zero && a != b && CoversMonitor(h);
+    }
+
+    public static bool CoversMonitor(IntPtr h)
+    {
+        Rect r;
+        MonitorInfo m = new MonitorInfo();
+        m.Size = Marshal.SizeOf(typeof(MonitorInfo));
+        if (IsIconic(h) || !GetWindowRect(h, out r) || !GetMonitorInfo(MonitorFromWindow(h, 2), ref m)) return false;
+        return r.L <= m.Full.L && r.T <= m.Full.T && r.R >= m.Full.R && r.B >= m.Full.B;
+    }
+
+    // Kabuğa "bu pencere tam ekran" der; görev çubuğu onun altına iner.
+    public static void MarkFullscreen(IntPtr h)
+    {
+        ITaskbarList2 bar = (ITaskbarList2)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("56FDF344-FD6D-11d0-958A-006097C9A090")));
+        try { bar.HrInit(); bar.MarkFullscreenWindow(h, true); }
+        finally { Marshal.ReleaseComObject(bar); }
+    }
+
+    // Windows, öne geçme hakkını son girdiyi alan sürece verir; oyun kolu bundan sayılmaz.
+    // Sıfır mesafeli fare girdisi imleci oynatmadan bu hakkı sağlar.
+    public static bool ForceForeground(IntPtr h)
+    {
+        if (GetForegroundWindow() == h) return true;
+        mouse_event(1, 0, 0, 0, UIntPtr.Zero);
+        SetForegroundWindow(h);
+        return GetForegroundWindow() == h;
+    }
+
+    public static IntPtr MainWindow(int[] pids)
+    {
+        HashSet<int> set = new HashSet<int>(pids);
+        IntPtr best = IntPtr.Zero;
+        long bestArea = -1;
+        EnumWindows(delegate(IntPtr h, IntPtr l)
+        {
+            uint pid;
+            GetWindowThreadProcessId(h, out pid);
+            if (!set.Contains((int)pid) || !IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero) return true;
+            Rect r;
+            GetWindowRect(h, out r);
+            long area = IsIconic(h) ? 1 : (long)(r.R - r.L) * (r.B - r.T);
+            if (area > bestArea) { bestArea = area; best = h; }
+            return true;
+        }, IntPtr.Zero);
+        return bestArea > 0 ? best : IntPtr.Zero;
+    }
+
+    public static bool FocusProcess(int[] pids)
+    {
+        IntPtr best = MainWindow(pids);
+        if (best == IntPtr.Zero) return false;
+        if (IsIconic(best)) ShowWindowAsync(best, 9);
+        ForceForeground(best);
+        return true;
+    }
+}
+'@
+
+# Bir kısayolu uygular ve hata metnini döndürür ('' = tamam).
+function Set-TrayHotkey([string]$Text) {
+    $h = $script:T.Input
+    if ($null -eq $h) { return (L 'Kısayol katmanı başlatılamadı (tray.log).') }
+    if ($Text -eq '') { [void]$h.SetHotkey(0, 0); return '' }
+    $s = ConvertTo-HotkeySpec $Text
+    if (-not $s.Ok) { return $s.Error }
+    if (-not $h.SetHotkey($s.Mods, $s.Vk)) { return ((L '{0} başka bir program tarafından kullanılıyor.') -f $($s.Text)) }
+    return ''
+}
+
+function Set-TrayPad([string]$Text) {
+    $h = $script:T.Input
+    if ($null -eq $h) { return (L 'Kısayol katmanı başlatılamadı (tray.log).') }
+    if ($Text -eq '') { $h.Logic.Combo = 0; return '' }
+    $s = ConvertTo-PadSpec $Text
+    if (-not $s.Ok) { return $s.Error }
+    $h.Logic.Combo = $s.Mask
+    return ''
+}
+
+function Initialize-TrayInput {
+    $t = $script:T
+    $t.Settings = Get-TraySettings
+    try {
+        $t.Input = New-Object GamingInputHost
+        $t.Input.OnAction = [Action[string]]{
+            param($a)
+            try { Invoke-TrayInputAction $a } catch { Write-TrayLog ((L "Kısayol: ") + $_.Exception.Message) }
+        }
+        [void](Set-TrayPad $t.Settings.pad)
+        if ($t.VoiceOk -and -not $t.Input.EnableTalkKey()) { Write-TrayLog (L 'Ctrl+Alt+V başka bir program tarafından kullanılıyor; sesli komut kolla veya simgeyle çalışır.') }
+        $err = Set-TrayHotkey $t.Settings.hotkey
+        if ($err) {
+            Write-TrayLog ((L "Klavye kısayolu: ") + $err)
+            Show-TrayBalloon 'gaming' ($err + (L "`nTepsi menüsündeki 'Ayarlar…' ile değiştirebilirsiniz.")) $true
+        }
+    } catch { Write-TrayLog ((L "Kısayollar başlatılamadı: ") + $_.Exception.Message) }
+}
+
+function Invoke-TrayInputAction([string]$Action) {
+    $t = $script:T
+    if ($Action -like 'capture:*') { Complete-PadCapture ([int]$Action.Substring(8)); return }
+    if ($Action -eq 'voicecancel') { Stop-VoicePlan; return }
+    if ($t.DialogOpen) { return }
+    if ($Action -eq 'voice') { Start-TrayVoice; return }
+    if ($Action -eq 'voiceend') { Stop-TrayVoice; return }
+    if ($Action -eq 'toggle') {
+        if ($t.Form.IsVisible -and $t.Form.IsActive) { Hide-TrayList } else { Show-TrayList }
+        return
+    }
+    if ($t.MenuOpen) {
+        $n = $t.MenuList.Items.Count
+        switch ($Action) {
+            'up'     { $t.MenuList.SelectedIndex = [Math]::Max(0, $t.MenuList.SelectedIndex - 1) }
+            'down'   { $t.MenuList.SelectedIndex = [Math]::Min($n - 1, $t.MenuList.SelectedIndex + 1) }
+            'launch' { Invoke-TrayMenuItem }
+            { $_ -in 'close', 'menu' } { Close-TrayMenuPanel }
+        }
+        return
+    }
+    switch ($Action) {
+        'up'       { Move-TraySelection -1 }
+        'down'     { Move-TraySelection 1 }
+        'pageup'   { Move-TraySelection -5 }
+        'pagedown' { Move-TraySelection 5 }
+        'launch'   { Invoke-TrayLaunchSelected }
+        'menu'     { Open-TrayRowMenu }
+        'close'    { Hide-TrayList }
+    }
+}
+
+# --- v6.2: Liquid Glass (WPF + piksel gölgelendirici) ----------------------------
+# Pencerenin arkasındaki ekran saniyede birkaç kez alınır, buzlanır ve kenarda bükülür.
+
+# Cam gölgelendiricisi Vitral'den uyarlandı ve WPF için değiştirildi (bkz. THIRD-PARTY.md):
+#   smooth-compose / liquid.hlsl, https://github.com/1iFabi/vitral, MIT, (c) 2026 Smooth contributors
+#   puw_notch, https://github.com/erikpuw/puw_notch, MIT, (c) 2026 erikpuw
+#   AndroidLiquidGlass, https://github.com/Kyant0/AndroidLiquidGlass, Apache 2.0, (c) 2025 Kyant
+$script:LiquidShader = @'
+sampler2D clearTex : register(s0);
+sampler2D frostTex : register(s1);
+float2 size : register(c0);
+float radius : register(c1);
+static const float3 TINT = float3(0.30, 0.42, 0.72);
+
+float edgeOf(float2 lp, float r) {
+    float2 h = size * 0.5;
+    r = min(r, min(h.x, h.y));
+    float2 q = abs(lp - h) - h + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float lum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+float3 frost(float2 p) { return tex2Dlod(frostTex, float4(saturate(p / size), 0, 0)).rgb; }
+float3 clearAt(float2 p) { return tex2Dlod(clearTex, float4(saturate(p / size), 0, 0)).rgb; }
+
+float4 main(float2 uv : TEXCOORD) : COLOR {
+    float2 p = uv * size;
+    float d = edgeOf(p, radius);
+    float halfSide = min(size.x, size.y) * 0.5;
+    float deep = min(halfSide * 0.72, 26.0);
+    float soft = max(radius, deep) * 1.2;
+    float e = 0.75;
+    float2 g = float2(edgeOf(p + float2(e, 0), soft) - edgeOf(p - float2(e, 0), soft),
+                      edgeOf(p + float2(0, e), soft) - edgeOf(p - float2(0, e), soft));
+    float len = length(g);
+    float2 n = len > 1e-4 ? g / max(len, 1e-4) : float2(0, 1);
+    // Kenarda ışık bükülür, ortada cam düzdür.
+    float x = saturate(-d / deep);
+    float bend = 1.0 - sqrt(max((2.0 - x) * x, 0.0));
+    float2 way = n * bend * min(halfSide * 1.5, 60.0);
+    float2 q = p - way;
+    float2 prism = way * 0.06;
+    float3 mist = float3(frost(q + prism).r, frost(q).g, frost(q - prism).b);
+    // Kenarda bükülme görünsün diye daha az buzlu kopya; yazı ikisinde de okunmaz.
+    float3 rim = float3(clearAt(q + prism).r, clearAt(q).g, clearAt(q - prism).b);
+    float3 col = lerp(mist, rim, bend);
+    col = saturate(lerp(lum(col).xxx, col, 1.25));
+
+    float l = lum(frost(q));
+    float over = max(l - 0.3, 0.0);
+    float keep = (l * (1.0 + 0.18 * saturate(1.0 - l / 0.7)) - over * 0.86) / max(l, 0.01);
+    col *= keep;
+    // Koyu cam.
+    col = col * 0.48 + TINT * (0.035 + 0.03 * (1.0 - l));
+
+    float at = dot(n, float2(-0.6, -0.8));
+    float2 f = p / size;
+    float nearC = saturate(1.0 - (f.x * 0.75 + f.y * 0.5));
+    float farC = saturate(1.0 - ((1.0 - f.x) * 0.75 + (1.0 - f.y) * 0.5));
+    float enter = pow(saturate(at), 1.5) * nearC * nearC * 1.5;
+    float leave = pow(saturate(-at), 1.5) * farC * farC * 1.5;
+    float streak = enter + 0.8 * leave;
+    float3 light = lerp(float3(1, 1, 1), TINT, 0.15);
+    float depth = -d;
+    float curve = saturate(1.0 - depth / 11.0);
+    float3 beside = frost(p + n * 10.0);
+    col += beside * beside * curve * curve * 0.3;
+    col += lerp(TINT, light, 0.35) * curve * curve * (0.35 * enter + leave) * 0.5;
+    float3 film = 0.5 + 0.5 * cos(6.2832 * (depth * 0.16 + dot(f, float2(0.9, 0.6)) + float3(0.0, 0.33, 0.67)));
+    col += (film - 0.35) * smoothstep(0.8, 2.2, depth) * saturate(1.0 - depth / 6.5) * (0.15 + streak) * 0.14;
+    float sheen = pow(saturate(1.0 - f.y * 1.5 - f.x * 0.35), 2.0);
+    col += light * sheen * 0.07 * (1.0 - 0.7 * l);
+    float swell = saturate(streak);
+    float outer = smoothstep(-(1.1 + 1.8 * swell), -0.5, d);
+    col = lerp(col, light, outer * saturate(0.3 + streak * 1.1));
+    float a = saturate(0.5 - d);
+    return float4(saturate(col) * a, a);
+}
+'@
+
+$script:TrayGlassSource = @'
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
+
+public class GamingLiquid : ShaderEffect
+{
+    public static readonly DependencyProperty InputProperty = RegisterPixelShaderSamplerProperty("Input", typeof(GamingLiquid), 0);
+    public static readonly DependencyProperty FrostProperty = RegisterPixelShaderSamplerProperty("Frost", typeof(GamingLiquid), 1);
+    public static readonly DependencyProperty PaneSizeProperty = DependencyProperty.Register("PaneSize", typeof(System.Windows.Point), typeof(GamingLiquid), new UIPropertyMetadata(new System.Windows.Point(1, 1), PixelShaderConstantCallback(0)));
+    public static readonly DependencyProperty RadiusProperty = DependencyProperty.Register("Radius", typeof(double), typeof(GamingLiquid), new UIPropertyMetadata(24.0, PixelShaderConstantCallback(1)));
+    private static PixelShader shader;
+
+    public GamingLiquid(System.Windows.Point size, double radius, ImageSource frost)
+    {
+        PixelShader = shader;
+        UpdateShaderValue(InputProperty);
+        PaneSize = size;
+        Radius = radius;
+        SetFrost(frost);
+        UpdateShaderValue(PaneSizeProperty);
+        UpdateShaderValue(RadiusProperty);
+    }
+    public System.Windows.Point PaneSize { get { return (System.Windows.Point)GetValue(PaneSizeProperty); } set { SetValue(PaneSizeProperty, value); } }
+    public double Radius { get { return (double)GetValue(RadiusProperty); } set { SetValue(RadiusProperty, value); } }
+    public void SetFrost(ImageSource s) { SetValue(FrostProperty, new ImageBrush(s)); }
+
+    [ComImport, Guid("8BA5FB08-5195-40e2-AC58-0D989C3A0102"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IBlob { [PreserveSig] IntPtr Pointer(); [PreserveSig] IntPtr Size(); }
+    [DllImport("d3dcompiler_47.dll", CharSet = CharSet.Ansi)]
+    private static extern int D3DCompile(byte[] src, IntPtr size, string name, IntPtr defines, IntPtr include, string entry, string target, uint f1, uint f2, out IBlob code, out IBlob errors);
+
+    private static byte[] Bytes(IBlob b) { byte[] r = new byte[(int)b.Size()]; Marshal.Copy(b.Pointer(), r, 0, r.Length); return r; }
+
+    // Boş metin = hazır; aksi halde neden kullanılamadığı.
+    public static string Prepare(string hlsl)
+    {
+        if (shader != null) return "";
+        if (!RenderCapability.IsPixelShaderVersionSupported(3, 0)) return "Ekran kartı ps_3_0 desteklemiyor.";
+        byte[] src = Encoding.ASCII.GetBytes(hlsl);
+        IBlob code, err;
+        int hr = D3DCompile(src, (IntPtr)src.Length, "liquid", IntPtr.Zero, IntPtr.Zero, "main", "ps_3_0", 0x8000, 0, out code, out err);
+        if (hr < 0) return err != null ? Encoding.ASCII.GetString(Bytes(err)) : "D3DCompile " + hr;
+        PixelShader ps = new PixelShader();
+        ps.SetStreamSource(new MemoryStream(Bytes(code)));
+        ps.Freeze();
+        shader = ps;
+        return "";
+    }
+}
+
+public static class GamingBackdrop
+{
+    private const int Down = 4, LiveMs = 250;
+    private static BitmapSource clear, frost;
+    private static Rectangle area;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint PrivateExtractIcons(string file, int index, int cx, int cy, IntPtr[] icons, uint[] ids, uint count, uint flags);
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr h);
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowDisplayAffinity(IntPtr h, uint mode);
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmFlush();
+    [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr h, IntPtr dc);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+    [DllImport("gdi32.dll")] private static extern int SetStretchBltMode(IntPtr dc, int mode);
+    [DllImport("gdi32.dll")] private static extern bool StretchBlt(IntPtr to, int x, int y, int w, int h, IntPtr from, int sx, int sy, int sw, int sh, int op);
+
+    // PrintScreen veya Win+Shift(+S): kullanıcı ekran görüntüsü alıyor.
+    private static bool Snapping()
+    {
+        return GetAsyncKeyState(0x2C) != 0 || (GetAsyncKeyState(0x10) < 0 && (GetAsyncKeyState(0x5B) < 0 || GetAsyncKeyState(0x5C) < 0));
+    }
+
+    private static byte[] Pixels(Bitmap b, out int stride)
+    {
+        BitmapData d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+        stride = d.Stride;
+        byte[] p = new byte[stride * b.Height];
+        Marshal.Copy(d.Scan0, p, 0, p.Length);
+        b.UnlockBits(d);
+        return p;
+    }
+
+    private static void Box(byte[] src, byte[] dst, int w, int h, int stride, int step, int line, int count, int lines, int r)
+    {
+        for (int y = 0; y < lines; y++)
+            for (int c = 0; c < 3; c++)
+            {
+                int o = y * line + c, sum = 0;
+                for (int i = -r; i <= r; i++) sum += src[o + Math.Max(0, Math.Min(count - 1, i)) * step];
+                for (int x = 0; x < count; x++)
+                {
+                    dst[o + x * step] = (byte)(sum / (2 * r + 1));
+                    sum += src[o + Math.Min(count - 1, x + r + 1) * step] - src[o + Math.Max(0, x - r) * step];
+                }
+            }
+    }
+
+    private class Shot { public Rectangle Area; public BitmapSource Clear, Frost; }
+
+    private static void Blur(byte[] s, int w, int h, int stride, int r)
+    {
+        byte[] t = new byte[s.Length];
+        for (int i = 0; i < 3; i++)
+        {
+            Box(s, t, w, h, stride, 4, stride, w, h, r);
+            Box(t, s, w, h, stride, stride, 4, h, w, r);
+        }
+    }
+
+    private static BitmapSource Freeze(byte[] p, int w, int h, int stride)
+    {
+        BitmapSource b = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr32, null, p, stride);
+        b.Freeze();
+        return b;
+    }
+
+    // hide: çekim sırasında görüntüden çıkarılacak kendi penceremiz.
+    private static byte[] Grab(IntPtr hide, Rectangle r, out int w, out int h, out int stride)
+    {
+        w = Math.Max(1, r.Width / Down); h = Math.Max(1, r.Height / Down);
+        using (Bitmap small = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppRgb))
+        {
+            try
+            {
+                if (hide != IntPtr.Zero)
+                {
+                    if (!SetWindowDisplayAffinity(hide, 0x11)) throw new InvalidOperationException("Pencere çekimden çıkarılamadı.");
+                    DwmFlush(); DwmFlush();
+                }
+                // Küçültme tek adımda ekran sürücüsünde yapılır; pencere daha kısa süre gizli kalır.
+                using (Graphics g = Graphics.FromImage(small))
+                {
+                    IntPtr screen = GetDC(IntPtr.Zero), to = g.GetHdc();
+                    try { SetStretchBltMode(to, 4); StretchBlt(to, 0, 0, w, h, screen, r.X, r.Y, r.Width, r.Height, 0x00CC0020); }
+                    finally { g.ReleaseHdc(to); ReleaseDC(IntPtr.Zero, screen); }
+                }
+            }
+            finally { if (hide != IntPtr.Zero) SetWindowDisplayAffinity(hide, 0); }
+            return Pixels(small, out stride);
+        }
+    }
+
+    private static Shot Make(Rectangle r, byte[] s, int w, int h, int stride)
+    {
+        Shot o = new Shot();
+        o.Area = r;
+        Blur(s, w, h, stride, 2);
+        o.Clear = Freeze(s, w, h, stride);
+        Blur(s, w, h, stride, 6);
+        o.Frost = Freeze(s, w, h, stride);
+        return o;
+    }
+
+    private static void Use(Shot o) { area = o.Area; clear = o.Clear; frost = o.Frost; }
+
+    public static void Capture()
+    {
+        int w, h, stride;
+        Rectangle r = System.Windows.Forms.SystemInformation.VirtualScreen;
+        byte[] s = Grab(IntPtr.Zero, r, out w, out h, out stride);
+        Use(Make(r, s, w, h, stride));
+    }
+
+    public static string LiveError = "";
+
+    // Pencere görünür olduğu sürece camı tazeler. İş arka planda yapılır; ekran aynıysa çizilmez.
+    public static void Attach(Window win, System.Windows.Shapes.Rectangle pane, double radius)
+    {
+        int turn = 0;
+        win.IsVisibleChanged += delegate
+        {
+            int mine = Interlocked.Increment(ref turn);
+            if (!win.IsVisible) return;
+            IntPtr h = new System.Windows.Interop.WindowInteropHelper(win).Handle;
+            Thread th = new Thread(delegate()
+            {
+                byte[] last = null;
+                int wait = LiveMs;
+                try
+                {
+                    while (true)
+                    {
+                        // Ekran görüntüsü alınırken 2 sn dokunma ki pencere görüntüde çıksın.
+                        for (int left = wait; left > 0; left -= 20)
+                        {
+                            Thread.Sleep(20);
+                            if (Snapping()) left = 2000;
+                            if (Thread.VolatileRead(ref turn) != mine) return;
+                        }
+                        int w, ht, stride;
+                        Rectangle r = System.Windows.Forms.SystemInformation.VirtualScreen;
+                        byte[] s = Grab(h, r, out w, out ht, out stride);
+                        if (last != null && last.Length == s.Length && Same(last, s)) { wait = LiveMs * 2; continue; }
+                        wait = LiveMs;
+                        last = (byte[])s.Clone();
+                        Shot o = Make(r, s, w, ht, stride);
+                        pane.Dispatcher.BeginInvoke(new Action(delegate
+                        {
+                            if (Thread.VolatileRead(ref turn) != mine) return;
+                            Use(o);
+                            Apply(pane, radius);
+                        }));
+                    }
+                }
+                // Pencere kapandıysa veya çekim olmazsa son görüntü kalır.
+                catch (Exception e) { if (Thread.VolatileRead(ref turn) == mine) LiveError = e.Message; }
+            });
+            th.IsBackground = true;
+            th.Priority = ThreadPriority.BelowNormal;
+            th.Start();
+        };
+    }
+
+    private static bool Same(byte[] a, byte[] b)
+    {
+        for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false;
+        return true;
+    }
+
+    private static BitmapSource Cut(BitmapSource s, double x, double y, double w, double h)
+    {
+        int cw = Math.Max(1, Math.Min(s.PixelWidth, (int)Math.Round(w))), ch = Math.Max(1, Math.Min(s.PixelHeight, (int)Math.Round(h)));
+        int cx = Math.Max(0, Math.Min(s.PixelWidth - cw, (int)Math.Round(x))), cy = Math.Max(0, Math.Min(s.PixelHeight - ch, (int)Math.Round(y)));
+        CroppedBitmap c = new CroppedBitmap(s, new Int32Rect(cx, cy, cw, ch));
+        c.Freeze();
+        return c;
+    }
+
+    // Camın arkasına, pencerenin ekrandaki yerine denk gelen parçayı koyar.
+    public static bool Apply(System.Windows.Shapes.Rectangle pane, double radius)
+    {
+        if (clear == null || pane.ActualWidth < 1 || PresentationSource.FromVisual(pane) == null) return false;
+        System.Windows.Point a = pane.PointToScreen(new System.Windows.Point(0, 0));
+        System.Windows.Point b = pane.PointToScreen(new System.Windows.Point(pane.ActualWidth, pane.ActualHeight));
+        double x = a.X - area.X, y = a.Y - area.Y, w = b.X - a.X, h = b.Y - a.Y;
+        pane.Fill = new ImageBrush(Cut(clear, x / Down, y / Down, w / Down, h / Down));
+        BitmapSource f = Cut(frost, x / Down, y / Down, w / Down, h / Down);
+        GamingLiquid fx = pane.Effect as GamingLiquid;
+        if (fx == null) pane.Effect = new GamingLiquid(new System.Windows.Point(pane.ActualWidth, pane.ActualHeight), radius, f);
+        else fx.SetFrost(f);
+        return true;
+    }
+
+    public static ImageSource FileIcon(string file)
+    {
+        IntPtr[] h = new IntPtr[1];
+        uint n = PrivateExtractIcons(file, 0, 64, 64, h, new uint[1], 1, 0);
+        if (n == 0 || n == 0xFFFFFFFF || h[0] == IntPtr.Zero) return null;
+        try
+        {
+            BitmapSource s = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(h[0], Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            s.Freeze();
+            return s;
+        }
+        finally { DestroyIcon(h[0]); }
+    }
+}
+'@
+
+$script:GlassShell = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="__TITLE__" Width="__W__" Height="__H__"
+        WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        Background="Transparent" Foreground="#F2F5FF" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Pill" Color="#FF7FB5FF"/>
+    <SolidColorBrush x:Key="Line" Color="#2EFFFFFF"/>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#F2F5FF"/><Setter Property="Background" Value="#1EFFFFFF"/>
+      <Setter Property="Padding" Value="18,0"/><Setter Property="Height" Value="38"/><Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid>
+          <Border CornerRadius="13" Background="{TemplateBinding Background}"/>
+          <Border x:Name="h" CornerRadius="13" Background="#22FFFFFF" Opacity="0"/>
+          <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="Opacity" Value="1"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="h" Property="Opacity" Value="1"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="h" Property="Background" Value="#40FFFFFF"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Main" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{StaticResource Pill}"/><Setter Property="Foreground" Value="#0A1830"/><Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style x:Key="Icon" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/><Setter Property="FontSize" Value="19"/><Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Width" Value="48"/><Setter Property="Height" Value="42"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="5,0"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="#F2F5FF"/><Setter Property="CaretBrush" Value="White"/><Setter Property="Height" Value="42"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+        <Border x:Name="b" CornerRadius="14" Background="#40000000" BorderBrush="{StaticResource Line}" BorderThickness="1">
+          <Grid Margin="14,0">
+            <TextBlock x:Name="cue" Text="{TemplateBinding Tag}" Opacity="0.55" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
+            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+          </Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="Text" Value=""><Setter TargetName="cue" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#907FB5FF"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="6"/><Setter Property="MinWidth" Value="6"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+        <Track x:Name="PART_Track" IsDirectionReversed="True">
+          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="2" Margin="2,0,0,0" Background="#50FFFFFF"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        </Track>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ListBox">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="#F2F5FF"/>
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="FontSize" Value="16"/><Setter Property="Opacity" Value="0.6"/>
+      <Setter Property="Foreground" Value="#F2F5FF"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+        <Border Margin="0,0,0,2" Padding="12,0" MinHeight="44" Background="Transparent"><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <MultiDataTrigger>
+            <MultiDataTrigger.Conditions>
+              <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+              <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False"/>
+              <Condition Binding="{Binding SelectionMode, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="Extended"/>
+            </MultiDataTrigger.Conditions>
+            <Setter Property="FontSize" Value="21"/><Setter Property="Opacity" Value="0.9"/>
+            <MultiDataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="FontSize" From="17" To="21" Duration="0:0:0.12" FillBehavior="Stop"/></Storyboard></BeginStoryboard></MultiDataTrigger.EnterActions>
+          </MultiDataTrigger>
+          <Trigger Property="IsSelected" Value="True">
+            <Setter Property="FontSize" Value="21"/><Setter Property="Opacity" Value="1"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="FontSize" From="17" To="21" Duration="0:0:0.12" FillBehavior="Stop"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="26">
+    <Border CornerRadius="24" Background="#FF0B0E16" Margin="2"><Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="4" Direction="270" Opacity="0.65"/></Border.Effect></Border>
+    <Border x:Name="Solid" CornerRadius="24" Background="#FF141824" BorderBrush="#50FFFFFF" BorderThickness="1"/>
+    <Rectangle x:Name="Pane"/>
+    <Grid Margin="18,16,18,16">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <TextBlock x:Name="Head" Text="__TITLE__" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,2,0,16"/>
+      <Grid Grid.Row="1">__BODY__</Grid>
+    </Grid>
+  </Grid>
+</Window>
+'@
+
+$script:GlassListBody = @'
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<Image x:Name="Logo" Height="46" Margin="0,2,0,12" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+<TextBox x:Name="Search" Grid.Row="1">
+  <TextBox.Style><Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+    <Setter Property="Margin" Value="0,0,0,10"/>
+    <Style.Triggers><Trigger Property="Text" Value="">
+      <Setter Property="Height" Value="0"/><Setter Property="Opacity" Value="0"/><Setter Property="Margin" Value="0"/>
+    </Trigger></Style.Triggers>
+  </Style></TextBox.Style>
+</TextBox>
+<ListBox x:Name="List" Grid.Row="2">
+  <ListBox.ItemTemplate><DataTemplate>
+    <Grid Height="54">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Border x:Name="Tile" Width="38" Height="38" HorizontalAlignment="Left" CornerRadius="10" Background="{Binding Tint}" Visibility="Collapsed">
+        <TextBlock Text="{Binding Letter}" Foreground="White" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <Border Width="38" Height="38" HorizontalAlignment="Left" CornerRadius="10" RenderOptions.BitmapScalingMode="HighQuality"><Border.Background><ImageBrush ImageSource="{Binding Icon}"/></Border.Background></Border>
+      <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+      <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="13" Opacity="0.7" Margin="12,0,0,0" VerticalAlignment="Center"/>
+      <Ellipse x:Name="Run" Grid.Column="3" Width="9" Height="9" Margin="12,0,2,0" Fill="#FF35D07F" Stroke="#60000000" StrokeThickness="0.5" ToolTip="Açık"/>
+    </Grid>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Status}" Value=""><Setter TargetName="Run" Property="Visibility" Value="Collapsed"/></DataTrigger>
+      <DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter TargetName="Tile" Property="Visibility" Value="Visible"/></DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate></ListBox.ItemTemplate>
+</ListBox>
+<Border Grid.Row="3" Height="1" Background="{StaticResource Line}" Margin="4,10,4,8"/>
+<StackPanel Grid.Row="4">
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+    <Button x:Name="Add" Style="{StaticResource Icon}" Content="&#xE710;" ToolTip="Oyun ekle"/>
+    <Button x:Name="Delete" Style="{StaticResource Icon}" Content="&#xE74D;" ToolTip="Listeden sil (Del)"/>
+    <Button x:Name="Mic" Style="{StaticResource Icon}" Content="&#xE720;" ToolTip="Sesle başlat (Ctrl+Alt+V basılı tutun)"/>
+    <Button x:Name="Keys" Style="{StaticResource Icon}" Content="&#xE713;" ToolTip="Ayarlar"/>
+    <Button x:Name="Hide" Style="{StaticResource Icon}" Content="&#xE711;" ToolTip="Kapat (Esc)"/>
+  </StackPanel>
+  <TextBlock x:Name="Hint" FontSize="12" Opacity="0.62" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+</StackPanel>
+<Border x:Name="MenuHost" Grid.RowSpan="5" CornerRadius="24" Margin="-18,-16" Background="#8C05070D" Visibility="Collapsed">
+  <Border Width="320" CornerRadius="20" Background="#F2131826" BorderBrush="#40FFFFFF" BorderThickness="1" Padding="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+    <StackPanel>
+      <TextBlock x:Name="MenuTitle" FontSize="16" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="4,4,4,10"/>
+      <TextBlock x:Name="MenuText" FontSize="13" Opacity="0.75" TextAlignment="Center" TextWrapping="Wrap" Margin="4,0,4,12"/>
+      <ListBox x:Name="MenuList"/>
+    </StackPanel>
+  </Border>
+</Border>
+<Border x:Name="DropZone" Grid.RowSpan="5" CornerRadius="16" Background="#D0101A30" BorderBrush="{StaticResource Pill}" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
+  <TextBlock Text="Eklemek için buraya bırakın" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+</Border>
+'@
+
+$script:GlassAddBody = @'
+<StackPanel>
+  <TextBlock Text="Dosya yolu" Margin="4,4,0,6"/>
+  <DockPanel><Button x:Name="Browse" Content="Gözat…" DockPanel.Dock="Right" Height="40" Margin="8,0,0,0"/><TextBox x:Name="Path"/></DockPanel>
+  <TextBlock x:Name="Status" Margin="4,6,0,0" MinHeight="20" FontSize="13" TextTrimming="CharacterEllipsis"/>
+  <TextBlock Text="Oyun adı (isteğe bağlı)" Margin="4,8,0,6"/>
+  <TextBox x:Name="GameName" Tag="Boş bırakılırsa dosya adından alınır"/>
+  <TextBlock x:Name="Err" Margin="4,8,0,0" Foreground="#FFFF9C94" TextWrapping="Wrap"/>
+  <TextBlock x:Name="DeskTitle" Text="Masaüstündeki kısayollar (Ctrl ile birden çok seçilir)" Margin="4,8,0,8"/>
+  <ListBox x:Name="Desk" SelectionMode="Extended" Height="184" Margin="0,0,-8,0"/>
+</StackPanel>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+  <Button x:Name="Ok" Content="Ekle" Style="{StaticResource Main}" IsDefault="True" IsEnabled="False"/><Button x:Name="Cancel" Content="İptal" Margin="0" IsCancel="True"/>
+</StackPanel>
+'@
+
+$script:GlassHiddenBody = @'
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<TextBlock x:Name="Info" Margin="4,0,0,10"/>
+<ListBox x:Name="List" Grid.Row="1" SelectionMode="Extended" Margin="0,0,-8,10"/>
+<StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+  <Button x:Name="Restore" Content="Geri getir" Style="{StaticResource Main}"/><Button x:Name="Cancel" Content="Kapat" Margin="0" IsCancel="True"/>
+</StackPanel>
+'@
+
+$script:GlassToastBody = @'
+<StackPanel VerticalAlignment="Center">
+  <TextBlock x:Name="Title1" FontSize="18" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+  <TextBlock x:Name="Text1" FontSize="13" Opacity="0.75" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+</StackPanel>
+'@
+
+$script:GlassFolderBody = @'
+<StackPanel>
+  <TextBlock TextWrapping="Wrap" TextAlignment="Center" Margin="8,0,8,0" LineHeight="21" Text="Oyunlarınızı tek bir klasörde tutuyorsanız seçin. İçindeki oyunlar listeye gelir; klasöre eklenen ve silinen oyunlara göre liste kendiliğinden değişir."/>
+  <TextBlock TextWrapping="Wrap" TextAlignment="Center" Margin="8,10,8,0" Opacity="0.65" FontSize="13" Text="Başka yerdeki oyunları her zaman elle ekleyebilirsiniz. Bu seçim Ayarlar'dan değişir."/>
+  <TextBlock x:Name="Err" TextWrapping="Wrap" TextAlignment="Center" Margin="8,10,8,0" Foreground="#FFFF9A8A" FontSize="13"/>
+</StackPanel>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+  <Button x:Name="Skip" Content="Yok, tek tek ekleyeceğim"/><Button x:Name="Pick" Content="Klasör seç…" Margin="0" Style="{StaticResource Main}"/>
+</StackPanel>
+'@
+
+$script:GlassKeysBody = @'
+<StackPanel>
+  <TextBlock Text="Oyun klasörü" FontWeight="SemiBold" Margin="4,2,0,6"/>
+  <DockPanel><Button x:Name="DirOff" Content="Kaldır" DockPanel.Dock="Right" Height="42" Margin="8,0,0,0"/><Button x:Name="DirSet" Height="42" Margin="0" FontWeight="SemiBold"/></DockPanel>
+  <TextBlock Text="Klavye" FontWeight="SemiBold" Margin="4,18,0,6"/>
+  <DockPanel><Button x:Name="KeyOff" Content="Devre dışı" DockPanel.Dock="Right" Height="42" Margin="8,0,0,0"/><Button x:Name="KeySet" Height="42" Margin="0" FontWeight="SemiBold"/></DockPanel>
+  <TextBlock Text="Oyun kolu" FontWeight="SemiBold" Margin="4,18,0,6"/>
+  <DockPanel><Button x:Name="PadOff" Content="Devre dışı" DockPanel.Dock="Right" Height="42" Margin="8,0,0,0"/><Button x:Name="PadSet" Height="42" Margin="0" FontWeight="SemiBold"/></DockPanel>
+  <TextBlock Text="Mikrofon (değiştirmek için tıklayın)" FontWeight="SemiBold" Margin="4,18,0,6"/>
+  <Button x:Name="MicSet" Height="42" Margin="0" FontWeight="SemiBold"/>
+  <TextBlock x:Name="Info" Margin="4,16,4,0" TextWrapping="Wrap" Opacity="0.75"/>
+</StackPanel>
+<Button x:Name="LangSet" HorizontalAlignment="Left" VerticalAlignment="Bottom" ToolTip="Türkçe / English"/>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+  <Button x:Name="Defaults" Content="Varsayılana dön"/><Button x:Name="Done" Content="Tamam" Margin="0" Style="{StaticResource Main}"/>
+</StackPanel>
+'@
+
+function New-GlassWindow([string]$Title, [int]$W, [int]$H, [string]$Body, [switch]$Bare) {
+    # +52: gölge için camın çevresindeki boşluk.
+    $x = $script:GlassShell.Replace('__TITLE__', $Title).Replace('__W__', "$($W + 52)").Replace('__H__', "$($H + 52)").Replace('__BODY__', $Body)
+    $x = [regex]::Replace($x, '(?<=\b(?:Text|Content|ToolTip|Tag)=")[^"{&]+(?=")', [System.Text.RegularExpressions.MatchEvaluator]{ param($m) L $m.Value })
+    $win = [System.Windows.Markup.XamlReader]::Parse($x)
+    if ($Bare) { $win.FindName('Head').Visibility = 'Collapsed' }
+    $iconPath = Get-TrayIconPath
+    if ($iconPath) { try { $win.Icon = [System.Windows.Media.Imaging.BitmapFrame]::Create([uri]$iconPath, 'None', 'OnLoad') } catch { } }
+    $win.Add_SourceInitialized({ param($s, $e) Set-TrayWindowIdentity (New-Object System.Windows.Interop.WindowInteropHelper($s)) })
+    $win.Add_Loaded({ param($s, $e) Update-GlassPane $s })
+    if ($script:T.Liquid) { [GamingBackdrop]::Attach($win, $win.FindName('Pane'), 24) }
+    $win.Add_LocationChanged({ param($s, $e) if ($s.IsLoaded) { Update-GlassPane $s } })
+    $win.Add_MouseLeftButtonDown({ param($s, $e) if (-not ($script:T.MenuOpen -and $s -eq $script:T.Form)) { try { $s.DragMove() } catch { } } })
+    return $win
+}
+
+# Pencere görünmeden ÖNCE çağrılır; yoksa ekran görüntüsünde kendisi çıkar.
+function Save-GlassBackdrop {
+    if (-not $script:T.Liquid) { return }
+    try { [GamingBackdrop]::Capture() } catch { Write-TrayLog ((L "Cam arka planı: ") + $_.Exception.Message) }
+}
+
+function Update-GlassPane($Window) {
+    if (-not $script:T.Liquid) { return }
+    try {
+        if ([GamingBackdrop]::Apply($Window.FindName('Pane'), 24)) { $Window.FindName('Solid').Visibility = 'Collapsed' }
+    } catch { Write-TrayLog ((L "Cam: ") + $_.Exception.Message) }
+}
+
+# WPF ve yerel türleri yükler; gölgelendirici olmazsa pencereler düz koyu zeminle açılır.
+function Initialize-TrayUi {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing, PresentationFramework, PresentationCore, WindowsBase, WindowsFormsIntegration, System.Xaml
+    if (-not ('GamingInputHost' -as [type])) {
+        Add-Type -TypeDefinition $script:TrayInputSource -ReferencedAssemblies System.Windows.Forms
+    }
+    $script:T.VoiceOk = $false
+    try {
+        Add-Type -AssemblyName System.Speech
+        if (-not ('GamingVoice' -as [type])) { Add-Type -TypeDefinition $script:TrayVoiceSource -ReferencedAssemblies System.Speech }
+        $script:T.VoiceOk = ([GamingVoice]::FindCulture() -ne '')
+    } catch { Write-TrayLog ((L "Sesli komut kapalı: ") + $_.Exception.Message) }
+    $script:T.Liquid = $false
+    try {
+        if (-not ('GamingLiquid' -as [type])) {
+            Add-Type -TypeDefinition $script:TrayGlassSource -ReferencedAssemblies System.Windows.Forms, System.Drawing, PresentationFramework, PresentationCore, WindowsBase, System.Xaml
+        }
+        $err = [GamingLiquid]::Prepare($script:LiquidShader)
+        if ($err) { Write-TrayLog ((L "Cam efekti kapalı: ") + $err) } else { $script:T.Liquid = $true }
+    } catch { Write-TrayLog ((L "Cam efekti kapalı: ") + $_.Exception.Message) }
+}
+
+# Kalıcı (modal) pencere açar. Aynı anda tek pencere: açıksa onu öne getirir ve $false döner.
+function Show-GlassDialog($Window) {
+    $t = $script:T
+    $t.DialogOpen = $true
+    $t.Dialog = $Window
+    $back = $false
+    try {
+        # Liste camın arkasında karışıklık yapmasın: pencere açıkken gizlenir, sonra geri gelir.
+        $back = $t.Form.IsVisible
+        if ($back) {
+            Hide-TrayList
+            [GamingWindows]::WaitForDesktop()
+        }
+        $Window.Topmost = $true
+        Save-GlassBackdrop
+        [void]$Window.ShowDialog()
+    } finally {
+        $t.DialogOpen = $false
+        $t.Dialog = $null
+        if ($back -and -not $t.Exiting) {
+            [GamingWindows]::WaitForDesktop()
+            Show-TrayList
+        }
+    }
+}
+
+function Test-DialogBusy {
+    $t = $script:T
+    if (-not $t.DialogOpen) { return $false }
+    try { [void]$t.Dialog.Activate() } catch { }
+    return $true
 }
 
 # --- Tepsi: liste penceresi ----------------------------------------------------
 
-function Update-TrayMarker {
-    $g = $script:T.Grid
-    if ($null -eq $g) { return }
-    foreach ($row in $g.Rows) {
-        $want = ''
-        if ($row.Selected) { $want = [string][char]0x25B6 }
-        if ([string]$row.Cells[0].Value -ne $want) { $row.Cells[0].Value = $want }
+function Get-TraySourceTint([string]$Source) {
+    switch ($Source) {
+        'Steam' { return '#B02F7FE0' }
+        'Epic' { return '#B0B88A2E' }
+        'Riot' { return '#B0CC4444' }
+        'PSP' { return '#B02A9DAA' }
+        default { return '#B0935AC8' }
     }
 }
 
-function Update-TrayRunning {
+function Set-TrayStatus([string]$Text, [int]$Seconds) {
     $t = $script:T
-    $g = $t.Grid
-    if ($null -eq $g -or $null -eq $t.Running) { return }
-    foreach ($row in $g.Rows) {
-        $game = $row.Tag
-        if ($null -eq $game) { continue }
-        $want = ''
-        $k = [string]$game.Key
-        if ($t.Running.ContainsKey($k) -and $t.Running[$k]) { $want = '● açık' }
-        if ([string]$row.Cells[5].Value -ne $want) { $row.Cells[5].Value = $want }
+    if ($null -eq $t.Hint) { return }
+    if ([string]::IsNullOrEmpty($Text)) {
+        $t.StatusUntil = $null
+        $t.HintPad = ($null -ne $t.Input -and $t.Input.PadConnected)
+        if ($t.HintPad) { $t.Hint.Text = (L 'A başlat   ·   X menü   ·   ') + $(if ($t.VoiceOk) { (L 'Y konuş   ·   ') }) + (L 'B kapat') }
+        else { $t.Hint.Text = (L 'Aramak için yazın   ·   Enter başlat   ·   Esc kapat') }
+        return
     }
+    $t.Hint.Text = $Text
+    $t.StatusUntil = (Get-Date).AddSeconds($Seconds)
+}
+
+function Get-TrayRunningText([string]$Key) {
+    $r = $script:T.Running
+    if ($null -ne $r -and $r.ContainsKey($Key) -and $r[$Key]) { return (L '● açık') }
+    return ''
+}
+
+function Update-TrayRunning {
+    $g = $script:T.Grid
+    if ($null -eq $g) { return }
+    foreach ($row in $g.Items) { $row.Status = Get-TrayRunningText ([string]$row.Game.Key) }
+}
+
+function Select-TrayRow([int]$Index) {
+    $g = $script:T.Grid
+    $g.SelectedIndex = $Index
+    if ($Index -ge 0) { $g.ScrollIntoView($g.SelectedItem) }
+}
+
+# Oyunun kendi exe simgesi; yoksa $null (harfli kutu gösterilir). Bir kez okunur.
+function Get-TrayGameIcon($Game) {
+    $cache = $script:T.Icons
+    foreach ($n in @('DirectExe', 'Exe')) {
+        $exe = [string](Get-NoteProperty $Game $n '')
+        if (-not $exe) { continue }
+        if (-not $cache.ContainsKey($exe)) {
+            $cache[$exe] = $null
+            try { if (Test-FileExistsSafe $exe) { $cache[$exe] = [GamingBackdrop]::FileIcon($exe) } } catch { }
+        }
+        if ($null -ne $cache[$exe]) { return $cache[$exe] }
+    }
+    return $null
 }
 
 # Listeyi (süzgece göre) yeniden doldurur. -Keep: önceki seçimi (anahtar) korur.
@@ -3861,74 +6022,87 @@ function Update-TrayGrid([switch]$Keep) {
     $t = $script:T
     $g = $t.Grid
     if ($null -eq $g) { return }
-    $q = ([string]$t.Search.Text).Trim()
     $selKey = $null
-    if ($Keep -and $null -ne $g.CurrentRow -and $null -ne $g.CurrentRow.Tag) {
-        $selKey = [string]$g.CurrentRow.Tag.Key
-    }
+    if ($Keep -and $null -ne $g.SelectedItem) { $selKey = [string]$g.SelectedItem.Game.Key }
     # Sayı yazıldıysa tam listedeki o numaralı oyun en üstte ve seçili gelir (Get-TrayFilteredGames).
-    $items = @(Get-TrayFilteredGames $t.Games $q)
-    $t.Building = $true
-    try {
-        $g.SuspendLayout()
-        $g.Rows.Clear()
-        $pick = -1
-        foreach ($it in $items) {
-            $game = $it.Game
-            $status = ''
-            if ($null -ne $t.Running -and $t.Running.ContainsKey([string]$game.Key) -and $t.Running[[string]$game.Key]) { $status = '● açık' }
-            $time = [string](Get-NoteProperty $game 'PlayLabel' '')
-            $idx = $g.Rows.Add([object[]]@('', [string]$it.Number, [string]$game.Name, [string]$game.Source, $time, $status))
-            $row = $g.Rows[$idx]
-            $row.Tag = $game
-            $row.Cells[3].Style.ForeColor = (Get-TraySourceBrushColor ([string]$game.Source))
-            $row.Cells[5].Style.ForeColor = $t.C.Ok
-            if ($selKey -and ([string]$game.Key -eq $selKey)) { $pick = $idx }
-        }
-        if ($g.Rows.Count -gt 0) {
-            if ($pick -lt 0) { $pick = 0 }
-            $g.CurrentCell = $g.Rows[$pick].Cells[2]
-            $g.Rows[$pick].Selected = $true
-        }
-    } finally {
-        $t.Building = $false
-        $g.ResumeLayout()
+    $items = @(Get-TrayFilteredGames $t.Games ([string]$t.Search.Text).Trim())
+    $g.Items.Clear()
+    $pick = 0
+    foreach ($it in $items) {
+        $game = $it.Game
+        $name = [string]$game.Name
+        $row = New-Object GamingRow
+        $row.Game = $game
+        $row.Number = [string]$it.Number
+        $row.Name = $name
+        $row.Letter = $name.Substring(0, [Math]::Min(1, $name.Length)).ToUpper()
+        $row.Source = [string]$game.Source
+        $row.Icon = Get-TrayGameIcon $game
+        $row.Tint = Get-TraySourceTint ([string]$game.Source)
+        $row.Time = [string](Get-NoteProperty $game 'PlayLabel' '')
+        $row.Detail = @(@($row.Source, $row.Time) | Where-Object { $_ -and $_ -notin 'Manual', 'Folder' }) -join '  ·  '
+        $row.Status = Get-TrayRunningText ([string]$game.Key)
+        $idx = $g.Items.Add($row)
+        if ($selKey -and ([string]$game.Key -eq $selKey)) { $pick = $idx }
     }
-    Update-TrayMarker
+    if ($g.Items.Count -gt 0) { Select-TrayRow $pick }
 }
 
 function Move-TraySelection([int]$Delta) {
     $g = $script:T.Grid
-    if ($null -eq $g -or $g.Rows.Count -eq 0) { return }
-    $cur = 0
-    if ($null -ne $g.CurrentRow) { $cur = $g.CurrentRow.Index }
-    $new = [Math]::Max(0, [Math]::Min($g.Rows.Count - 1, $cur + $Delta))
-    $g.CurrentCell = $g.Rows[$new].Cells[2]
-    $g.Rows[$new].Selected = $true
+    if ($null -eq $g -or $g.Items.Count -eq 0) { return }
+    Select-TrayRow ([Math]::Max(0, [Math]::Min($g.Items.Count - 1, $g.SelectedIndex + $Delta)))
 }
 
 function Show-TrayList {
     $t = $script:T
     $f = $t.Form
     if ($null -eq $f) { return }
+    if (Test-DialogBusy) { return }
+    [GamingWindows]::FrontTicket++
     $t.Search.Text = ''
+    if ($t.MenuOpen) { Close-TrayMenuPanel }
     Update-TrayGrid -Keep
-    if (-not $f.Visible) { $f.Show() }
-    if ($f.WindowState -eq [System.Windows.Forms.FormWindowState]::Minimized) {
-        $f.WindowState = [System.Windows.Forms.FormWindowState]::Normal
+    $t.MouseAt = [System.Windows.Forms.Cursor]::Position
+    if (-not $f.IsVisible) {
+        Save-GlassBackdrop
+        $f.Show()
+        Update-GlassPane $f
     }
-    # Başka pencerenin arkasında kalmasın: kısa süre TopMost.
-    $f.TopMost = $true
-    $f.TopMost = $false
-    $f.Activate()
-    $t.Search.Focus() | Out-Null
-    if ($null -eq $t.LoadedAt -or ((Get-Date) - $t.LoadedAt).TotalMinutes -gt 5) { Start-TrayReload }
+    if ($f.WindowState -eq [System.Windows.WindowState]::Minimized) { $f.WindowState = [System.Windows.WindowState]::Normal }
+    $h = (New-Object System.Windows.Interop.WindowInteropHelper($f)).Handle
+    if ($null -ne $t.Input) { $t.Input.ListHandle = $h }
+    # Başka pencerenin arkasında kalmasın: kısa süre Topmost + öne getir.
+    $f.Topmost = $true
+    $f.Topmost = $false
+    [void]$f.Activate()
+    [void][GamingWindows]::ForceForeground($h)
+    [void]$t.Search.Focus()
+    Start-TrayReload
     $t.LastRunning = [datetime]::MinValue
 }
 
 function Hide-TrayList {
     $f = $script:T.Form
+    if ($null -ne $script:T.Voice -and $script:T.Voice.Listening) {
+        $script:T.Voice.Cancel()
+        Set-VoiceLook $false
+        Hide-VoiceToast
+    }
     if ($null -ne $f) { $f.Hide() }
+}
+
+function Get-TraySelectedGame {
+    $g = $script:T.Grid
+    if ($null -eq $g -or $null -eq $g.SelectedItem) { return $null }
+    return $g.SelectedItem.Game
+}
+
+function Invoke-TrayLaunchSelected {
+    $game = Get-TraySelectedGame
+    if ($null -eq $game) { return }
+    Start-TrayLaunch $game
+    Hide-TrayList
 }
 
 # -Force: sürüyor olsa bile yeni yükleme başlat (silme/ekleme sonrası). Eski yüklemelerin sonucu atılır (LoadGen).
@@ -3937,7 +6111,7 @@ function Start-TrayReload([switch]$Force) {
     if ($t.Loading -and -not $Force) { return }
     $t.Loading = $true
     $t.LoadGen = 1 + [int]$t.LoadGen
-    if (@($t.Games).Count -eq 0) { Set-TrayStatus 'Oyunlar yükleniyor…' 60 }
+    if ($null -eq $t.LoadedAt) { Set-TrayStatus (L 'Oyunlar yükleniyor…') 60 }
     $script:TrayJobs += (Start-TrayJob $t.Pool 'load' $t.LoadGen $script:SelfPath)
 }
 
@@ -3948,14 +6122,8 @@ function Start-TrayLaunch($Game) {
         if ($j.Work -eq 'launch' -and [string]$j.Arg.Key -eq $key) { return }
     }
     $script:TrayJobs += (Start-TrayJob $t.Pool 'launch' $Game $script:SelfPath)
-}
-
-function Invoke-TrayLaunchSelected {
-    $g = $script:T.Grid
-    if ($null -eq $g -or $null -eq $g.CurrentRow -or $null -eq $g.CurrentRow.Tag) { return }
-    $game = $g.CurrentRow.Tag
-    Start-TrayLaunch $game
-    Hide-TrayList
+    [GamingWindows]::FrontTicket++
+    $script:TrayJobs += (Start-TrayJob $t.Pool 'front' $Game $script:SelfPath)
 }
 
 # Biten işleri UI iş parçacığında toplar (EndInvoke hızlıdır).
@@ -3968,18 +6136,23 @@ function Complete-TrayJob($Res) {
             if ([int]$job.Arg -ne [int]$t.LoadGen) { return }
             $t.Loading = $false
             if ($Res.Error) {
-                Write-TrayLog ("Liste yüklenemedi: " + $Res.Error)
+                Write-TrayLog ((L "Liste yüklenemedi: ") + $Res.Error)
                 Set-TrayStatus '' 0
-                Show-TrayBalloon 'gaming' ("Oyun listesi yüklenemedi: " + $Res.Error) $true
+                Show-TrayBalloon 'gaming' ((L "Oyun listesi yüklenemedi: ") + $Res.Error) $true
             } else {
-                $t.Games = @($Res.Output)
+                if ($null -eq $t.LoadedAt) { Set-TrayStatus '' 0 }
                 $t.LoadedAt = Get-Date
-                Set-TrayStatus '' 0
-                Update-TrayGrid -Keep
+                # Yalnızca değişince çiz: otomatik yenileme seçimi ve kaydırmayı bozmasın.
+                $sig = @($Res.Output | ForEach-Object { '{0}|{1}|{2}|{3}' -f $_.Key, $_.Name, $_.PlayLabel, $_.Path }) -join "`n"
+                if ($sig -cne $t.GamesSig) {
+                    $t.GamesSig = $sig
+                    $t.Games = @($Res.Output)
+                    Update-TrayGrid -Keep
+                }
                 if (-not $t.PrewarmDone) {
                     $t.PrewarmDone = $true
                     # v5 kuralı: Riot oyunu kuruluysa ve istemci açık değilse gizli ön ısıtma.
-                    try { [void](Invoke-RiotPrewarm $t.Games) } catch { Write-TrayLog ("Riot ön ısıtma: " + $_.Exception.Message) }
+                    try { [void](Invoke-RiotPrewarm $t.Games) } catch { Write-TrayLog ((L "Riot ön ısıtma: ") + $_.Exception.Message) }
                 }
             }
         }
@@ -3991,11 +6164,18 @@ function Complete-TrayJob($Res) {
                 }
             }
         }
+        'close' {
+            $msg = $(if ($Res.Error) { (L 'Kapatılamadı: ') + $Res.Error } else { [string]@($Res.Output)[0] })
+            Write-TrayLog $msg
+            Set-TrayStatus $msg 6
+            if ($Res.Error) { Show-VoiceToast (L 'Kapatılamadı') $Res.Error 6; if ([GamingWindows]::FullscreenInFront()) { Invoke-VoiceSay 'Could not close the game' -Always } } else { Show-VoiceToast $msg '' 3 }
+            $t.LastRunning = [datetime]::MinValue
+        }
         'launch' {
             if ($Res.Error) {
                 $nm = [string](Get-NoteProperty $job.Arg 'Name' '')
-                Write-TrayLog ("Başlatılamadı ({0}): {1}" -f $nm, $Res.Error)
-                Show-TrayBalloon 'gaming' ("Başlatılamadı: {0}`n{1}" -f $nm, $Res.Error) $true
+                Write-TrayLog ((L "Başlatılamadı ({0}): {1}") -f $nm, $Res.Error)
+                Show-TrayBalloon 'gaming' ((L "Başlatılamadı: {0}`n{1}") -f $nm, $Res.Error) $true
             }
         }
     }
@@ -4008,13 +6188,13 @@ function Complete-TrayJobs {
             # Yavaş başlayan oyunlar (ör. Riot soğuk açılış) için tek sefer bilgi.
             if ($j.Work -eq 'launch' -and -not $j.Notified -and ((Get-Date) - $j.Started).TotalSeconds -gt 2.5) {
                 $j.Notified = $true
-                Show-TrayBalloon 'gaming' ("{0} başlatılıyor…" -f [string](Get-NoteProperty $j.Arg 'Name' '')) $false
+                Show-TrayBalloon 'gaming' ((L "{0} başlatılıyor…") -f [string](Get-NoteProperty $j.Arg 'Name' '')) $false
             }
             $pending += $j
             continue
         }
         $res = Receive-TrayJob $j
-        try { Complete-TrayJob $res } catch { Write-TrayLog ("İş tamamlama hatası: " + $_.Exception.Message) }
+        try { Complete-TrayJob $res } catch { Write-TrayLog ((L "İş tamamlama hatası: ") + $_.Exception.Message) }
     }
     $script:TrayJobs = $pending
 }
@@ -4026,422 +6206,603 @@ function Invoke-TrayTick {
         if ($t.ExitEvt.WaitOne(0)) { Exit-Tray; return }
         if ($t.ShowEvt.WaitOne(0)) { Show-TrayList }
         Complete-TrayJobs
-        if ($null -ne $t.StatusUntil -and (Get-Date) -gt $t.StatusUntil) { Set-TrayStatus '' 0 }
-        if ($t.Form.Visible -and -not $t.RunningBusy -and @($t.Games).Count -gt 0 -and
+        Complete-TrayVoice
+        Update-VoicePlan
+        if (-not $t.DirAsked -and $null -ne $t.LoadedAt -and -not $t.DialogOpen) {
+            $t.DirAsked = $true
+            # Zamanlayıcının içinde değil, hemen ardından açılır.
+            if (-not (Test-GamesDirAsked)) {
+                [void]$t.Form.Dispatcher.BeginInvoke([Action]{ try { Show-GamesDirQuestion } catch { Write-TrayLog ((L "Klasör sorusu: ") + $_.Exception.Message) } })
+            }
+        }
+        $padNow = ($null -ne $t.Input -and $t.Input.PadConnected)
+        if (($null -ne $t.StatusUntil -and (Get-Date) -gt $t.StatusUntil) -or
+            ($null -eq $t.StatusUntil -and $padNow -ne $t.HintPad)) { Set-TrayStatus '' 0 }
+        if ($t.Form.IsVisible -and -not $t.Loading -and $null -ne $t.LoadedAt -and ((Get-Date) - $t.LoadedAt).TotalSeconds -gt 4) { Start-TrayReload }
+        if ($t.Form.IsVisible -and -not $t.RunningBusy -and @($t.Games).Count -gt 0 -and
             ((Get-Date) - $t.LastRunning).TotalSeconds -gt 3) {
             $t.RunningBusy = $true
             $t.LastRunning = Get-Date
             $script:TrayJobs += (Start-TrayJob $t.Pool 'running' @($t.Games) $script:SelfPath)
         }
     } catch {
-        Write-TrayLog ("Zamanlayıcı hatası: " + $_.Exception.Message)
+        Write-TrayLog ((L "Zamanlayıcı hatası: ") + $_.Exception.Message)
     }
 }
 
 function New-TrayListForm {
-    $c = $script:T.C
-    $f = New-Object System.Windows.Forms.Form
-    $f.Text = 'gaming'
-    $f.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
-    $f.ClientSize = New-Object System.Drawing.Size(720, 560)
-    $f.MinimumSize = New-Object System.Drawing.Size(520, 360)
-    $f.BackColor = $c.Bg
-    $f.ForeColor = $c.Text
-    $f.Font = New-Object System.Drawing.Font('Segoe UI', 10)
-    if ($script:T.Icon) { $f.Icon = $script:T.Icon }
-
-    $txt = New-Object System.Windows.Forms.TextBox
-    $txt.Location = New-Object System.Drawing.Point(16, 14)
-    $txt.Size = New-Object System.Drawing.Size(688, 30)
-    $txt.Anchor = [System.Windows.Forms.AnchorStyles]'Top, Left, Right'
-    $txt.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
-    $txt.BackColor = $c.Field
-    $txt.ForeColor = $c.Text
-    $txt.Font = New-Object System.Drawing.Font('Segoe UI', 11)
-
-    $g = New-Object System.Windows.Forms.DataGridView
-    $g.Location = New-Object System.Drawing.Point(16, 58)
-    $g.Size = New-Object System.Drawing.Size(688, 436)
-    $g.Anchor = [System.Windows.Forms.AnchorStyles]'Top, Bottom, Left, Right'
-    $g.BackgroundColor = $c.Bg
-    $g.BorderStyle = [System.Windows.Forms.BorderStyle]::None
-    $g.GridColor = $c.Line
-    $g.CellBorderStyle = [System.Windows.Forms.DataGridViewCellBorderStyle]::SingleHorizontal
-    $g.RowHeadersVisible = $false
-    $g.EnableHeadersVisualStyles = $false
-    $g.ColumnHeadersHeightSizeMode = [System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode]::DisableResizing
-    $g.ColumnHeadersHeight = 30
-    $g.ColumnHeadersBorderStyle = [System.Windows.Forms.DataGridViewHeaderBorderStyle]::None
-    $g.ColumnHeadersDefaultCellStyle.BackColor = $c.Panel
-    $g.ColumnHeadersDefaultCellStyle.ForeColor = $c.Dim
-    $g.ColumnHeadersDefaultCellStyle.SelectionBackColor = $c.Panel
-    $g.ColumnHeadersDefaultCellStyle.SelectionForeColor = $c.Dim
-    $g.DefaultCellStyle.BackColor = $c.Bg
-    $g.DefaultCellStyle.ForeColor = $c.Text
-    $g.DefaultCellStyle.SelectionBackColor = $c.Sel
-    $g.DefaultCellStyle.SelectionForeColor = $c.Text
-    $g.RowTemplate.Height = 30
-    $g.AllowUserToAddRows = $false
-    $g.AllowUserToDeleteRows = $false
-    $g.AllowUserToResizeRows = $false
-    $g.AllowUserToResizeColumns = $false
-    $g.ReadOnly = $true
-    $g.MultiSelect = $false
-    $g.SelectionMode = [System.Windows.Forms.DataGridViewSelectionMode]::FullRowSelect
-    $g.TabStop = $false
-    try {
-        $bf = [System.Reflection.BindingFlags]'Instance, NonPublic'
-        [System.Windows.Forms.DataGridView].GetProperty('DoubleBuffered', $bf).SetValue($g, $true, $null)
-    } catch { }
-
-    $cols = @(
-        @{ H = ''; W = 28; Fill = $false },
-        @{ H = '#'; W = 44; Fill = $false },
-        @{ H = 'Oyun'; W = 0; Fill = $true },
-        @{ H = 'Kaynak'; W = 84; Fill = $false },
-        @{ H = 'Süre'; W = 96; Fill = $false },
-        @{ H = ''; W = 90; Fill = $false }
-    )
-    foreach ($def in $cols) {
-        $col = New-Object System.Windows.Forms.DataGridViewTextBoxColumn
-        $col.HeaderText = $def.H
-        $col.SortMode = [System.Windows.Forms.DataGridViewColumnSortMode]::NotSortable
-        if ($def.Fill) {
-            $col.AutoSizeMode = [System.Windows.Forms.DataGridViewAutoSizeColumnMode]::Fill
-            $col.MinimumWidth = 120
-        } else {
-            $col.AutoSizeMode = [System.Windows.Forms.DataGridViewAutoSizeColumnMode]::None
-            $col.Width = $def.W
-        }
-        [void]$g.Columns.Add($col)
-    }
-    $g.Columns[0].DefaultCellStyle.ForeColor = $c.SelBar
-    $g.Columns[0].DefaultCellStyle.SelectionForeColor = $c.SelBar
-    $g.Columns[1].DefaultCellStyle.ForeColor = $c.Dim
-    $g.Columns[1].DefaultCellStyle.SelectionForeColor = $c.Dim
-    $g.Columns[4].DefaultCellStyle.ForeColor = $c.Dim
-
-    $btnAdd = New-TrayButton 'Ekle' 16 512 88 $false
-    $btnRefresh = New-TrayButton 'Yenile' 112 512 88 $false
-    $btnDelete = New-TrayButton 'Sil' 208 512 88 $false
-    $btnClose = New-TrayButton 'Kapat' 304 512 88 $false
-    foreach ($b in @($btnAdd, $btnRefresh, $btnDelete, $btnClose)) { $b.Anchor = [System.Windows.Forms.AnchorStyles]'Bottom, Left' }
-
-    $hint = New-TrayLabel 'Enter başlat   Del sil   Esc kapat' 408 518 296 22
-    $hint.TextAlign = [System.Drawing.ContentAlignment]::MiddleRight
-    $hint.ForeColor = $c.Dim
-    $hint.Anchor = [System.Windows.Forms.AnchorStyles]'Bottom, Right'
-
-    # Ekran dışında, görünmez Enter/Esc düğmeleri: DataGridView/TextBox'tan bağımsız çalışır.
-    $accept = New-Object System.Windows.Forms.Button
-    $accept.Location = New-Object System.Drawing.Point(-300, -300)
-    $accept.Size = New-Object System.Drawing.Size(1, 1)
-    $accept.TabStop = $false
-    $cancel = New-Object System.Windows.Forms.Button
-    $cancel.Location = New-Object System.Drawing.Point(-300, -300)
-    $cancel.Size = New-Object System.Drawing.Size(1, 1)
-    $cancel.TabStop = $false
-
-    $f.Controls.Add($txt)
-    $f.Controls.Add($g)
-    $f.Controls.Add($btnAdd)
-    $f.Controls.Add($btnRefresh)
-    $f.Controls.Add($btnDelete)
-    $f.Controls.Add($btnClose)
-    $f.Controls.Add($hint)
-    $f.Controls.Add($accept)
-    $f.Controls.Add($cancel)
-    $f.AcceptButton = $accept
-    $f.CancelButton = $cancel
-
     $t = $script:T
-    $t.Search = $txt
-    $t.Grid = $g
-    $t.Hint = $hint
-
-    $accept.Add_Click({ try { Invoke-TrayLaunchSelected } catch { Write-TrayLog ("Başlat: " + $_.Exception.Message) } })
-    $cancel.Add_Click({ try { Hide-TrayList } catch { } })
-    $btnClose.Add_Click({ try { Hide-TrayList } catch { } })
-    $btnRefresh.Add_Click({ try { Start-TrayReload; Set-TrayStatus 'Liste yenileniyor…' 5 } catch { Write-TrayLog ("Yenile: " + $_.Exception.Message) } })
-    $btnAdd.Add_Click({ try { Show-AddGameDialog } catch { Write-TrayLog ("Ekle: " + $_.Exception.Message) } })
-    $btnDelete.Add_Click({ try { Invoke-TrayDeleteSelected } catch { Write-TrayLog ("Sil: " + $_.Exception.Message) } })
-
-    # Satıra sağ tık: Başlat / Sil. Hedef satır, fare konumundan (HitTest) belirlenir.
-    $rowMenu = New-TrayContextMenu
-    $miRowStart = New-Object System.Windows.Forms.ToolStripMenuItem('Başlat')
-    $miRowStart.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
-    $miRowDelete = New-Object System.Windows.Forms.ToolStripMenuItem('Sil')
-    foreach ($mi in @($miRowStart, $miRowDelete)) {
-        $mi.ForeColor = $c.Text
-        $mi.BackColor = $c.Menu
-        [void]$rowMenu.Items.Add($mi)
+    $f = New-GlassWindow 'gaming' 600 560 $script:GlassListBody -Bare
+    $t.Search = $f.FindName('Search')
+    $t.Grid = $f.FindName('List')
+    $t.Hint = $f.FindName('Hint')
+    $t.MenuList = $f.FindName('MenuList')
+    Enable-GlassDrop $f
+    $iconPath = Get-TrayIconPath
+    if ($iconPath) {
+        try {
+            $dec = [System.Windows.Media.Imaging.BitmapDecoder]::Create([uri]$iconPath, 'None', 'OnLoad')
+            $f.FindName('Logo').Source = @($dec.Frames | Sort-Object PixelWidth -Descending)[0]
+        } catch { Write-TrayLog ("Logo: " + $_.Exception.Message) }
     }
-    $g.ContextMenuStrip = $rowMenu
-    $rowMenu.Add_Opening({
-        param($s, $e)
-        try {
-            $grid = $script:T.Grid
-            $pt = $grid.PointToClient([System.Windows.Forms.Cursor]::Position)
-            $hit = $grid.HitTest($pt.X, $pt.Y)
-            if ($hit.Type -ne [System.Windows.Forms.DataGridViewHitTestType]::Cell -or $hit.RowIndex -lt 0) {
-                $script:T.RowMenuGame = $null
-                $e.Cancel = $true
-                return
-            }
-            $row = $grid.Rows[$hit.RowIndex]
-            $grid.CurrentCell = $row.Cells[2]
-            $row.Selected = $true
-            $script:T.RowMenuGame = $row.Tag
-        } catch {
-            $script:T.RowMenuGame = $null
-            $e.Cancel = $true
-        }
-    })
-    $miRowStart.Add_Click({
-        try {
-            $game = $script:T.RowMenuGame
-            if ($null -ne $game) { Start-TrayLaunch $game; Hide-TrayList }
-        } catch { Write-TrayLog ("Satır/başlat: " + $_.Exception.Message) }
-    })
-    $miRowDelete.Add_Click({
-        try {
-            $game = $script:T.RowMenuGame
-            if ($null -ne $game) { Invoke-TrayDeleteGame $game }
-        } catch { Write-TrayLog ("Satır/sil: " + $_.Exception.Message) }
-    })
 
-    $txt.Add_TextChanged({ try { Update-TrayGrid } catch { Write-TrayLog ("Süz: " + $_.Exception.Message) } })
-    $txt.Add_KeyDown({
+    $f.FindName('Add').Add_Click({ try { Show-AddGameDialog } catch { Write-TrayLog ((L "Ekle: ") + $_.Exception.Message) } })
+    $f.FindName('Delete').Add_Click({ try { Invoke-TrayDeleteSelected } catch { Write-TrayLog ((L "Sil: ") + $_.Exception.Message) } })
+    if (-not $t.VoiceOk) { $f.FindName('Mic').Visibility = 'Collapsed' }
+    $f.FindName('Mic').Add_Click({ try { if ($null -ne $script:T.Voice -and $script:T.Voice.Listening) { Stop-TrayVoice -Now } else { Start-TrayVoice } } catch { Write-TrayLog ((L "Mikrofon: ") + $_.Exception.Message) } })
+    $f.FindName('Keys').Add_Click({ try { Show-ShortcutDialog } catch { Write-TrayLog ((L "Kısayollar: ") + $_.Exception.Message) } })
+    $f.FindName('Hide').Add_Click({ Hide-TrayList })
+
+    $t.Search.Add_TextChanged({ try { Update-TrayGrid } catch { Write-TrayLog ((L "Süz: ") + $_.Exception.Message) } })
+    $f.Add_PreviewKeyDown({
         param($s, $e)
         try {
-            $k = $e.KeyCode
-            $d = 0
-            if ($k -eq [System.Windows.Forms.Keys]::Down) { $d = 1 }
-            elseif ($k -eq [System.Windows.Forms.Keys]::Up) { $d = -1 }
-            elseif ($k -eq [System.Windows.Forms.Keys]::PageDown) { $d = 10 }
-            elseif ($k -eq [System.Windows.Forms.Keys]::PageUp) { $d = -10 }
-            elseif ($k -eq [System.Windows.Forms.Keys]::Delete) {
-                # Metin kutusunda silinecek karakter yoksa (imleç sonda, seçim yok) Delete = seçili oyunu sil.
-                if ($s.SelectionLength -eq 0 -and $s.SelectionStart -ge $s.TextLength) {
-                    $e.Handled = $true
-                    $e.SuppressKeyPress = $true
-                    Invoke-TrayDeleteSelected
+            $box = $script:T.Search
+            $key = [string]$e.Key
+            if ($key -eq 'System' -and [string]$e.SystemKey -eq 'F10') { $key = 'Apps' }
+            $done = $true
+            switch ($key) {
+                'Down' { Invoke-TrayInputAction 'down' }
+                'Up' { Invoke-TrayInputAction 'up' }
+                { $_ -in 'Next', 'PageDown' } { Invoke-TrayInputAction 'pagedown' }
+                { $_ -in 'Prior', 'PageUp' } { Invoke-TrayInputAction 'pageup' }
+                'Escape' { if (-not $script:T.MenuOpen -and $box.Text) { $box.Text = '' } else { Invoke-TrayInputAction 'close' } }
+                'Apps' { Invoke-TrayInputAction 'menu' }
+                { $_ -in 'Return', 'Enter' } {
+                    # Tab ile bir düğmeye gelindiyse Enter o düğmenindir.
+                    if (-not $script:T.MenuOpen -and $e.OriginalSource -is [System.Windows.Controls.Button]) { $done = $false } else { Invoke-TrayInputAction 'launch' }
                 }
+                'Delete' {
+                    # Metin kutusunda silinecek karakter yoksa Delete = seçili oyunu sil.
+                    if ($script:T.MenuOpen) { }
+                    elseif ($box.SelectionLength -eq 0 -and $box.SelectionStart -ge $box.Text.Length) { Invoke-TrayDeleteSelected } else { $done = $false }
+                }
+                default { $done = $script:T.MenuOpen }
             }
-            if ($d -ne 0) {
-                Move-TraySelection $d
-                $e.Handled = $true
-                $e.SuppressKeyPress = $true
-            }
-        } catch { }
+            if ($done) { $e.Handled = $true }
+        } catch { Write-TrayLog ((L "Tuş: ") + $_.Exception.Message) }
     })
-    $txt.Add_MouseWheel({
+    foreach ($l in $t.Grid, $t.MenuList) {
+        $l.Add_PreviewMouseMove({
+            param($s, $e)
+            try { Select-TrayHover $s $e.OriginalSource } catch { Write-TrayLog ((L "Fare: ") + $_.Exception.Message) }
+        })
+    }
+    # Tek sol tık başlatır. Basış burada tutulur ki pencere sürüklenmesin.
+    $t.Grid.Add_PreviewMouseLeftButtonDown({
         param($s, $e)
-        try { Move-TraySelection ((-1) * [Math]::Sign($e.Delta) * 3) } catch { }
+        $row = $e.OriginalSource.DataContext
+        $script:T.PressKey = ''
+        if ($row -is [GamingRow]) { $script:T.PressKey = [string]$row.Game.Key; $e.Handled = $true }
     })
-    $txt.Add_HandleCreated({ param($s, $e) Invoke-TrayNativeSafe 'cue' $s.Handle 'Ara…' })
-
-    $g.Add_SelectionChanged({ if (-not $script:T.Building) { try { Update-TrayMarker } catch { } } })
-    $g.Add_CellMouseDoubleClick({
+    $t.Grid.Add_PreviewMouseLeftButtonUp({
         param($s, $e)
-        try { if ($e.RowIndex -ge 0) { Invoke-TrayLaunchSelected } } catch { Write-TrayLog ("Çift tık: " + $_.Exception.Message) }
+        try {
+            $row = $e.OriginalSource.DataContext
+            $key = $script:T.PressKey
+            $script:T.PressKey = ''
+            if ($key -and $row -is [GamingRow] -and [string]$row.Game.Key -eq $key) {
+                $script:T.Grid.SelectedItem = $row
+                Invoke-TrayLaunchSelected
+            } else { [void]$script:T.Search.Focus() }
+        } catch { Write-TrayLog ((L "Tık: ") + $_.Exception.Message) }
     })
-    $g.Add_MouseUp({ try { $script:T.Search.Focus() | Out-Null } catch { } })
-    $g.Add_HandleCreated({ param($s, $e) Invoke-TrayNativeSafe 'scroll' $s.Handle '' })
-
-    $f.Add_HandleCreated({ param($s, $e) Invoke-TrayNativeSafe 'title' $s.Handle ''; Set-TrayWindowIdentity $s })
-    # X ile kapatma = gizle; tepsi çalışmaya devam eder.
-    $f.Add_FormClosing({
+    $t.Grid.Add_PreviewMouseRightButtonUp({
         param($s, $e)
-        if (-not $script:T.Exiting -and $e.CloseReason -eq [System.Windows.Forms.CloseReason]::UserClosing) {
-            $e.Cancel = $true
-            $s.Hide()
-        }
+        try {
+            $row = $e.OriginalSource.DataContext
+            if ($row -is [GamingRow]) { $script:T.Grid.SelectedItem = $row; Open-TrayRowMenu }
+        } catch { Write-TrayLog ((L "Sağ tık: ") + $_.Exception.Message) }
     })
-    $f.Add_Shown({ try { $script:T.Search.Focus() | Out-Null } catch { } })
+    # Menü: öğeye tıklama çalıştırır, dışına tıklama kapatır.
+    $f.FindName('MenuHost').Add_MouseLeftButtonUp({
+        param($s, $e)
+        try {
+            $hit = [System.Windows.Controls.ItemsControl]::ContainerFromElement($script:T.MenuList, $e.OriginalSource)
+            if ($hit) { $script:T.MenuList.SelectedItem = $hit; Invoke-TrayMenuItem }
+            elseif ($e.OriginalSource -eq $s) { Close-TrayMenuPanel }
+            [void]$script:T.Search.Focus()
+        } catch { Write-TrayLog ((L "Menü: ") + $_.Exception.Message) }
+    })
+    $f.Add_Closing({
+        param($s, $e)
+        if (-not $script:T.Exiting) { $e.Cancel = $true; $s.Hide() }
+    })
+    # WinForms ileti döngüsünde WPF penceresinin klavye girdisi alması için gerekir.
+    [System.Windows.Forms.Integration.ElementHost]::EnableModelessKeyboardInterop($f)
     return $f
 }
 
-
 # --- Tepsi: "Oyun ekle" penceresi ----------------------------------------------
+
+# Bırakılan veya topluca seçilen dosyaları ekler, sonucu tek bildirimde gösterir.
+function Add-TrayFiles([string[]]$Files) {
+    $added = @(); $failed = @()
+    foreach ($f in @($Files | ForEach-Object { Expand-GameFolder $_ })) {
+        $r = Add-GameFromPath $f ''
+        if ($r.Ok) { $added += $r.Name } else { $failed += ('{0}: {1}' -f [System.IO.Path]::GetFileName($f), $r.Message) }
+    }
+    if ($added.Count -gt 0) {
+        Set-TrayStatus ((L 'Eklendi: ') + ($added -join ', ')) 6
+        Start-TrayReload -Force
+    }
+    if ($failed.Count -gt 0) {
+        Set-TrayStatus $failed[0] 8
+        Show-TrayBalloon 'gaming' ((L "Eklenemedi:`n") + ($failed -join "`n")) $true
+    }
+}
+
+# Pencerenin her yerine dosya, kısayol veya klasör bırakılabilir.
+function Enable-GlassDrop($Window) {
+    $Window.AllowDrop = $true
+    $Window.Add_PreviewDragOver({
+        param($s, $e)
+        if (-not $e.Data.GetDataPresent([System.Windows.DataFormats]::FileDrop)) { return }
+        $e.Effects = $e.AllowedEffects -band [System.Windows.DragDropEffects]'Copy, Link'
+        $e.Handled = $true
+        $z = $s.FindName('DropZone')
+        if ($z) { $z.Visibility = 'Visible' }
+    })
+    $Window.Add_PreviewDragLeave({
+        param($s, $e)
+        $z = $s.FindName('DropZone')
+        if ($z) { $z.Visibility = 'Collapsed' }
+    })
+    $Window.Add_PreviewDrop({
+        param($s, $e)
+        try {
+            $z = $s.FindName('DropZone')
+            if ($z) { $z.Visibility = 'Collapsed' }
+            $files = $e.Data.GetData([System.Windows.DataFormats]::FileDrop)
+            if (-not $files) { return }
+            $e.Handled = $true
+            Add-TrayFiles ([string[]]$files)
+            if ($s -eq $script:T.Dialog) { $s.Close() }
+        } catch { Write-TrayLog ((L "Sürükle-bırak: ") + $_.Exception.Message) }
+    })
+}
 
 function Update-AddDialogState {
     $t = $script:T
-    $c = $t.C
     $st = Test-AddPathStatus $t.AddPath.Text
     $t.AddStatus.Text = $st.Message
-    if ($st.Ok) { $t.AddStatus.ForeColor = $c.Ok } else { $t.AddStatus.ForeColor = $c.Bad }
-    $t.AddBtn.Enabled = [bool]$st.Ok
+    $t.AddStatus.Foreground = $(if ($st.Ok) { '#FF9CF0B4' } else { '#FFFF9C94' })
+    $t.AddBtn.IsEnabled = [bool]$st.Ok
     $t.AddErr.Text = ''
     if (-not $t.AddNameEdited) {
         $t.AddSuppress = $true
         try {
-            if ($st.Ok) { $t.AddName.Text = (Get-DefaultGameNameFromPath $st.Path) } else { $t.AddName.Text = '' }
+            if ($st.Ok) { $t.AddName.Text = $st.Name } else { $t.AddName.Text = '' }
         } finally { $t.AddSuppress = $false }
     }
 }
 
 function Show-AddFilePicker {
     $t = $script:T
-    $ofd = New-Object System.Windows.Forms.OpenFileDialog
+    $ofd = New-Object Microsoft.Win32.OpenFileDialog
+    $ofd.Title = (L 'Oyun dosyası seç')
+    $ofd.Filter = (L 'Oyun dosyaları (*.exe; *.lnk; *.iso; *.cso; *.chd)|*.exe;*.lnk;*.iso;*.cso;*.chd|Tüm dosyalar (*.*)|*.*')
+    # .lnk seçilirse kısayolun kendisi dönsün (hedefi değil): --add .lnk'i zaten destekler.
+    $ofd.DereferenceLinks = $false
     try {
-        $ofd.Title = 'Oyun dosyası seç'
-        $ofd.Filter = 'Oyun dosyaları (*.exe; *.lnk; *.iso; *.cso; *.chd)|*.exe;*.lnk;*.iso;*.cso;*.chd|Tüm dosyalar (*.*)|*.*'
-        $ofd.FilterIndex = 1
-        $ofd.CheckFileExists = $true
-        $ofd.Multiselect = $false
-        # .lnk seçilirse kısayolun kendisi dönsün (hedefi değil): --add .lnk'i zaten destekler.
-        $ofd.DereferenceLinks = $false
-        try {
-            $cur = Resolve-UserPath $t.AddPath.Text
-            if ($cur) {
-                $d = [System.IO.Path]::GetDirectoryName($cur)
-                if ($d -and [System.IO.Directory]::Exists($d)) { $ofd.InitialDirectory = $d }
-            }
-        } catch { }
-        if ($ofd.ShowDialog($t.AddForm) -eq [System.Windows.Forms.DialogResult]::OK) {
-            $t.AddPath.Text = $ofd.FileName
+        $cur = Resolve-UserPath $t.AddPath.Text
+        if ($cur) {
+            $d = [System.IO.Path]::GetDirectoryName($cur)
+            if ($d -and [System.IO.Directory]::Exists($d)) { $ofd.InitialDirectory = $d }
         }
-    } finally { $ofd.Dispose() }
+    } catch { }
+    if ($ofd.ShowDialog($t.Dialog)) { $t.AddPath.Text = $ofd.FileName }
 }
 
 function Show-AddGameDialog {
     $t = $script:T
-    if ($t.AddOpen) {
-        try { if ($t.AddForm) { $t.AddForm.Activate() } } catch { }
-        return
-    }
-    $t.AddOpen = $true
+    if (Test-DialogBusy) { return }
     $t.AddResult = $null
     $t.AddNameEdited = $false
     $t.AddSuppress = $false
-    $c = $t.C
+    $dlg = New-GlassWindow (L 'Oyun ekle') 600 590 $script:GlassAddBody
+    Enable-GlassDrop $dlg
+    $t.AddPath = $dlg.FindName('Path')
+    $t.AddName = $dlg.FindName('GameName')
+    $t.AddStatus = $dlg.FindName('Status')
+    $t.AddErr = $dlg.FindName('Err')
+    $t.AddBtn = $dlg.FindName('Ok')
 
-    $dlg = New-Object System.Windows.Forms.Form
-    try {
-        $dlg.Text = 'Oyun ekle'
-        $dlg.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
-        $dlg.MaximizeBox = $false
-        $dlg.MinimizeBox = $false
-        $dlg.ShowInTaskbar = $true
-        $dlg.TopMost = $true
-        $dlg.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
-        $dlg.ClientSize = New-Object System.Drawing.Size(520, 262)
-        $dlg.BackColor = $c.Bg
-        $dlg.ForeColor = $c.Text
-        $dlg.Font = New-Object System.Drawing.Font('Segoe UI', 10)
-        if ($t.Icon) { $dlg.Icon = $t.Icon }
-
-        $lblPath = New-TrayLabel 'Dosya yolu' 16 16 488 22
-        $txtPath = New-Object System.Windows.Forms.TextBox
-        $txtPath.Location = New-Object System.Drawing.Point(16, 40)
-        $txtPath.Size = New-Object System.Drawing.Size(388, 28)
-        $txtPath.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
-        $txtPath.BackColor = $c.Field
-        $txtPath.ForeColor = $c.Text
-        $btnBrowse = New-TrayButton 'Gözat…' 412 37 92 $false
-        $lblStatus = New-TrayLabel '' 16 74 488 22
-        $lblName = New-TrayLabel 'Oyun adı (isteğe bağlı)' 16 106 488 22
-        $txtName = New-Object System.Windows.Forms.TextBox
-        $txtName.Location = New-Object System.Drawing.Point(16, 130)
-        $txtName.Size = New-Object System.Drawing.Size(488, 28)
-        $txtName.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
-        $txtName.BackColor = $c.Field
-        $txtName.ForeColor = $c.Text
-        $lblErr = New-TrayLabel '' 16 166 488 40
-        $lblErr.ForeColor = $c.Bad
-        $btnAdd = New-TrayButton 'Ekle' 316 214 88 $true
-        $btnAdd.Enabled = $false
-        $btnCancel = New-TrayButton 'İptal' 416 214 88 $false
-        $btnCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-
-        foreach ($ctl in @($lblPath, $txtPath, $btnBrowse, $lblStatus, $lblName, $txtName, $lblErr, $btnAdd, $btnCancel)) {
-            $dlg.Controls.Add($ctl)
-        }
-        $dlg.AcceptButton = $btnAdd
-        $dlg.CancelButton = $btnCancel
-
-        $t.AddForm = $dlg
-        $t.AddPath = $txtPath
-        $t.AddName = $txtName
-        $t.AddStatus = $lblStatus
-        $t.AddErr = $lblErr
-        $t.AddBtn = $btnAdd
-
-        $txtPath.Add_TextChanged({ try { Update-AddDialogState } catch { Write-TrayLog ("Ekle/yol: " + $_.Exception.Message) } })
-        $txtName.Add_TextChanged({
-            if (-not $script:T.AddSuppress) { $script:T.AddNameEdited = ($script:T.AddName.Text.Trim().Length -gt 0) }
-        })
-        $txtName.Add_HandleCreated({ param($s, $e) Invoke-TrayNativeSafe 'cue' $s.Handle 'Boş bırakılırsa dosya adından alınır' })
-        $btnBrowse.Add_Click({ try { Show-AddFilePicker } catch { Write-TrayLog ("Gözat: " + $_.Exception.Message) } })
-        $btnAdd.Add_Click({
-            try {
-                $tt = $script:T
-                $r = Add-GameFromPath $tt.AddPath.Text $tt.AddName.Text
-                if ($r.Ok) {
-                    $tt.AddResult = $r
-                    $tt.AddForm.DialogResult = [System.Windows.Forms.DialogResult]::OK
-                } else {
-                    $tt.AddErr.Text = $r.Message
-                }
-            } catch {
-                Write-TrayLog ("Ekle: " + $_.Exception.Message)
-                $script:T.AddErr.Text = $_.Exception.Message
+    $t.AddPath.Add_TextChanged({ try { Update-AddDialogState } catch { Write-TrayLog ("Ekle/yol: " + $_.Exception.Message) } })
+    $t.AddName.Add_TextChanged({
+        if (-not $script:T.AddSuppress) { $script:T.AddNameEdited = ($script:T.AddName.Text.Trim().Length -gt 0) }
+    })
+    $dlg.FindName('Browse').Add_Click({ try { Show-AddFilePicker } catch { Write-TrayLog ((L "Gözat: ") + $_.Exception.Message) } })
+    $t.AddBtn.Add_Click({
+        try {
+            $tt = $script:T
+            if ($tt.Desk.SelectedItems.Count -gt 1) {
+                Add-TrayFiles @($tt.Desk.SelectedItems | ForEach-Object { [string]$_.Tag })
+                $tt.Dialog.Close()
+                return
             }
-        })
-        $dlg.Add_HandleCreated({ param($s, $e) Invoke-TrayNativeSafe 'title' $s.Handle ''; Set-TrayWindowIdentity $s })
-        $dlg.Add_Shown({ try { $script:T.AddPath.Focus() | Out-Null } catch { } })
-
-        [void]$dlg.ShowDialog()
-    } finally {
-        $t.AddOpen = $false
-        $t.AddForm = $null
-        try { $dlg.Dispose() } catch { }
+            $r = Add-GameFromPath $tt.AddPath.Text $tt.AddName.Text
+            if ($r.Ok) { $tt.AddResult = $r; $tt.Dialog.Close() } else { $tt.AddErr.Text = $r.Message }
+        } catch {
+            Write-TrayLog ((L "Ekle: ") + $_.Exception.Message)
+            $script:T.AddErr.Text = $_.Exception.Message
+        }
+    })
+    $t.Desk = $dlg.FindName('Desk')
+    foreach ($s in @(Get-DesktopShortcuts)) {
+        $li = New-Object System.Windows.Controls.ListBoxItem
+        $li.Content = $s.Name
+        $li.ToolTip = $s.Target
+        $li.Tag = $s.File
+        [void]$t.Desk.Items.Add($li)
     }
-    $r = $t.AddResult
-    if ($null -ne $r) {
-        Show-TrayBalloon 'gaming' ("Eklendi: {0}" -f $r.Name) $false
+    if ($t.Desk.Items.Count -eq 0) { $dlg.FindName('DeskTitle').Text = (L 'Masaüstünde eklenebilecek yeni kısayol yok.') }
+    $t.Desk.Add_SelectionChanged({
+        try {
+            $tt = $script:T
+            $n = $tt.Desk.SelectedItems.Count
+            $tt.AddPath.IsEnabled = ($n -le 1)
+            $tt.AddName.IsEnabled = ($n -le 1)
+            $tt.AddBtn.Content = $(if ($n -gt 1) { ((L '{0} oyunu ekle') -f $n) } else { (L 'Ekle') })
+            if ($n -eq 1) {
+                $tt.AddNameEdited = $false
+                $tt.AddPath.Text = [string]$tt.Desk.SelectedItem.Tag
+                Update-AddDialogState
+            } elseif ($n -gt 1) { $tt.AddBtn.IsEnabled = $true }
+        } catch { Write-TrayLog ((L "Masaüstü listesi: ") + $_.Exception.Message) }
+    })
+    [void]$t.AddPath.Focus()
+    Show-GlassDialog $dlg
+    if ($null -ne $t.AddResult) {
+        Show-TrayBalloon 'gaming' ((L "Eklendi: {0}") -f $t.AddResult.Name) $false
         # Yeni oyun listeye gelsin.
         Start-TrayReload -Force
     }
 }
 
-# --- Tepsi: listeden silme (v6.1) ------------------------------------------------
+# --- Tepsi: sesli komut bildirimi ---------------------------------------------------
+# Ekranın üst ortasında küçük cam şerit. Odağı almaz; oyun önde kalır.
 
-# Onay sonrası: elle eklenen -> config'den sil, otomatik bulunan -> gizli listeye al. Dosyalara dokunmaz.
-function Invoke-TrayDeleteGame($Game) {
+function Show-VoiceToast([string]$Title, [string]$Text, [double]$Seconds) {
     $t = $script:T
-    if ($null -eq $Game) { return }
-    $name = [string]$Game.Name
-    $msg = ("{0} listeden silinsin mi?" -f $name)
-    if ([string]$Game.Source -eq 'Manual') {
-        $msg += "`n`nYalnızca gaming listesinden kalkar; oyun dosyaları silinmez."
-    } else {
-        $msg += "`n`nOyun listeden gizlenir (tepsi menüsündeki 'Gizlenenleri göster…' ile geri getirilebilir). Oyun dosyaları silinmez."
+    if ($null -eq $t.Toast) {
+        $w = New-GlassWindow 'gaming' 440 88 $script:GlassToastBody -Bare
+        $w.ShowActivated = $false; $w.ShowInTaskbar = $false; $w.Topmost = $true; $w.Focusable = $false
+        $w.WindowStartupLocation = 'Manual'
+        $w.Add_SourceInitialized({ param($s, $e) [GamingWindows]::NoActivate((New-Object System.Windows.Interop.WindowInteropHelper($s)).Handle) })
+        $w.Add_PreviewMouseLeftButtonDown({ param($s, $e) $e.Handled = $true; Stop-VoicePlan })
+        $t.Toast = $w
     }
-    $ans = [System.Windows.Forms.MessageBox]::Show(
-        $t.Form, $msg, 'gaming',
-        [System.Windows.Forms.MessageBoxButtons]::YesNo,
-        [System.Windows.Forms.MessageBoxIcon]::Question,
-        [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
-    if ($ans -ne [System.Windows.Forms.DialogResult]::Yes) { return }
-    $r = Remove-GameFromList $Game
-    if (-not $r.Ok) {
-        Set-TrayStatus $r.Message 6
+    $w = $t.Toast
+    $w.FindName('Title1').Text = $Title
+    $w.FindName('Text1').Text = $Text
+    $t.ToastUntil = (Get-Date).AddSeconds($Seconds)
+    if (-not $w.IsVisible) {
+        $a = [System.Windows.SystemParameters]::WorkArea
+        $w.Left = $a.Left + ($a.Width - $w.Width) / 2
+        $w.Top = $a.Top
+        Save-GlassBackdrop
+        $w.Show()
+        Update-GlassPane $w
+    }
+    # Sonradan öne geçen tam ekran oyunun da üstünde kalsın.
+    $w.Topmost = $false
+    $w.Topmost = $true
+}
+
+function Hide-VoiceToast { if ($null -ne $script:T.Toast) { $script:T.Toast.Hide() } }
+
+# Tam ekran oyun şeridi gizleyebilir: orada sonuç sesle de söylenir. Komutlar gibi İngilizce;
+# yalnızca dinleme bittikten sonra konuşur ki mikrofon kendi sesimizi almasın.
+function Invoke-VoiceSay([string]$Text, [switch]$Always) {
+    $t = $script:T
+    if (-not $t.VoiceQuiet -and -not $Always) { return }
+    try {
+        if ($null -eq $t.Speaker) {
+            $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+            $v = @($s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.TwoLetterISOLanguageName -eq 'en' })
+            if ($v.Count -eq 0) { $s.Dispose(); return }
+            $s.SelectVoice($v[0].VoiceInfo.Name)
+            $t.Speaker = $s
+        }
+        $t.Speaker.SpeakAsyncCancelAll()
+        [void]$t.Speaker.SpeakAsync($Text)
+    } catch { Write-TrayLog ((L 'Sesli yanıt: ') + $_.Exception.Message) }
+}
+
+function Stop-VoiceSay { try { if ($script:T.Speaker) { $script:T.Speaker.SpeakAsyncCancelAll() } } catch { } }
+
+# Anlaşılan komut: 5 saniye sonra uygulanır. Esc, kolda B, şeride tıklama veya yeniden dinleme bozar.
+function Start-VoicePlan([bool]$Close, $Game, [int]$Front) {
+    $t = $script:T
+    $t.VoicePlan = [pscustomobject]@{ Close = $Close; Game = $Game; Front = $Front; At = (Get-Date).AddSeconds(5); Shown = 0 }
+    if ($null -ne $t.Input) { $t.Input.SetCancel($true) }
+    Invoke-VoiceSay ('{0} {1} in 5 seconds' -f $(if ($Close) { 'Closing' } else { 'Starting' }), $(if ($Game) { $Game.Name } else { 'the game' }))
+    Update-VoicePlan
+}
+
+function Clear-VoicePlan {
+    $t = $script:T
+    $t.VoicePlan = $null
+    if ($null -ne $t.Input) { $t.Input.SetCancel($false) }
+}
+
+function Stop-VoicePlan {
+    if ($null -eq $script:T.VoicePlan) { return }
+    Clear-VoicePlan
+    Show-VoiceToast (L 'İptal edildi') '' 1.5
+    Invoke-VoiceSay 'Cancelled'
+}
+
+function Update-VoicePlan {
+    $t = $script:T
+    $p = $t.VoicePlan
+    if ($null -eq $p) {
+        if ($null -ne $t.ToastUntil -and (Get-Date) -gt $t.ToastUntil) { $t.ToastUntil = $null; Hide-VoiceToast }
         return
     }
+    $left = [int][Math]::Ceiling(($p.At - (Get-Date)).TotalSeconds)
+    if ($left -gt 0) {
+        if ($left -eq $p.Shown) { return }
+        $p.Shown = $left
+        $what = $(if ($p.Game) { [string]$p.Game.Name } else { (L 'Açık oyun') })
+        Show-VoiceToast $what ((L "{0} saniye içinde {1}   ·   İptal: Esc veya B") -f $left, $(if ($p.Close) { (L 'kapatılıyor') } else { (L 'başlatılıyor') })) 10
+        return
+    }
+    Clear-VoicePlan
+    Hide-VoiceToast
+    if ($p.Close) { Start-TrayClose $p.Game $p.Front; return }
+    Start-TrayLaunch $p.Game
+    if ($t.Form.IsVisible) { Hide-TrayList }
+}
+
+# --- Tepsi: sesli komut -----------------------------------------------------------
+# "Play / Launch <oyun>", "Close <oyun>", "Close". Dinleme: Ctrl+Alt+V, kolda View+Y (listede Y) veya simge.
+# Liste açılmaz: üstteki şerit gösterir, tam ekran oyunda işaret sesleri çalar ve sonuç sesle söylenir.
+
+# Söylenebilecek adlar -> oyun. "Sekiro - Shadows Die Twice" için "Sekiro" da olur; iki oyuna uyan kısa ad atılır.
+function Get-VoiceNames($Games) {
+    $full = @{}; $short = @{}
+    foreach ($g in @($Games)) {
+        $n = [string]$g.Name
+        foreach ($p in 'şsh', 'Şsh', 'çch', 'Çch', 'ıi', 'İi', 'ğg', 'Ğg', 'üu', 'Üu', 'öo', 'Öo') { $n = $n.Replace([string]$p[0], $p.Substring(1)) }
+        $n = $n -creplace '(?<=[A-Za-z])(?=\d)', ' '
+        $clean = { param($s) ((($s -creplace "[^A-Za-z0-9' ]", ' ') -replace '\s+', ' ')).Trim() }
+        $all = & $clean $n
+        if (-not $all) { continue }
+        if (-not $full.ContainsKey($all)) { $full[$all] = $g }
+        $head = & $clean (($n -split '\s+[-–]\s+|:')[0])
+        foreach ($s in @($head, ($head -replace '\s+\d+$', ''), ($all -replace '\s+\d+$', '')) | Select-Object -Unique) {
+            if (-not $s -or $s -ieq $all) { continue }
+            if ($short.ContainsKey($s) -and $short[$s] -ne $g) { $short[$s] = $null } else { $short[$s] = $g }
+        }
+    }
+    # Türkçe okunuşa yakın yazım: "Sekiro" -> "Sehkeeroh". İngilizce okunuşla birlikte denenir.
+    foreach ($s in @($full.Keys) + @($short.Keys)) {
+        $say = $s.ToLowerInvariant() -creplace 'i', 'ee' -creplace 'e(?!e)(?<!ee)', 'eh' -creplace 'o', 'oh' -creplace 'a', 'ah' -creplace 'u', 'oo'
+        if ($say -ceq $s.ToLowerInvariant() -or $full.ContainsKey($say) -or $short.ContainsKey($say)) { continue }
+        if ($full.ContainsKey($s)) { $full[$say] = $full[$s] } elseif ($null -ne $short[$s]) { $full[$say] = $short[$s] }
+    }
+    foreach ($s in $short.Keys) { if ($null -ne $short[$s] -and -not $full.ContainsKey($s)) { $full[$s] = $short[$s] } }
+    return $full
+}
+
+function Invoke-VoiceSound([string]$Name) {
+    if (-not $script:T.VoiceQuiet) { return }
+    try { (New-Object System.Media.SoundPlayer (Join-Path $env:WINDIR "Media\Speech $Name.wav")).Play() } catch { }
+}
+
+function Set-VoiceLook([bool]$On) {
+    $b = $script:T.Form.FindName('Mic')
+    if ($On) { $b.Foreground = $script:T.Form.FindResource('Pill') } else { $b.ClearValue([System.Windows.Controls.Control]::ForegroundProperty) }
+}
+
+# Ayarlardaki mikrofonun sırası; takılı değilse Windows varsayılanı.
+function Get-VoiceMic {
+    $names = @([GamingMic]::Names())
+    $i = -1
+    if ($script:T.Settings -and $script:T.Settings.mic) { $i = [Array]::IndexOf($names, [string]$script:T.Settings.mic) }
+    if ($i -lt 0) { $i = [GamingMic]::DefaultIndex() }
+    $n = (L 'Mikrofon yok')
+    if ($i -ge 0 -and $i -lt $names.Count) {
+        # Windows adı 31 harfte keser.
+        $n = $names[$i]
+        if ($n.Contains('(') -and -not $n.EndsWith(')')) { $n += '…)' }
+    }
+    return [pscustomobject]@{ Index = $i; Name = $n; Count = $names.Count }
+}
+
+# $Source: yalnızca test için hazır ses.
+function Start-TrayVoice($Source = $null) {
+    $t = $script:T
+    if (-not $t.VoiceOk -or $t.DialogOpen) { return }
+    if ($null -ne $t.Voice -and $t.Voice.Listening) { return }
+    $t.VoiceFront = [GamingWindows]::ForegroundPid()
+    $t.VoiceQuiet = (-not $t.Form.IsVisible -and [GamingWindows]::FullscreenInFront())
+    $t.VoiceAt = Get-Date
+    if ($null -ne $t.VoicePlan) { Clear-VoicePlan }
+    Stop-VoiceSay
+    if ($t.MenuOpen) { Close-TrayMenuPanel }
+    $t.VoiceMap = Get-VoiceNames $t.Games
+    if ($t.VoiceMap.Count -eq 0) { Show-VoiceToast (L 'Sesle başlatılacak oyun yok') '' 3; Invoke-VoiceSay 'No games in the list'; return }
+    try {
+        if ($null -eq $t.Voice) { $t.Voice = New-Object GamingVoice }
+        $names = [string[]]@($t.VoiceMap.Keys)
+        $t.VoiceMic = 'test'
+        if ($null -eq $Source) {
+            $mic = Get-VoiceMic
+            $t.VoiceMic = $mic.Name
+            $Source = New-Object GamingMic ([int]$mic.Index)
+        }
+        $t.Voice.Start($names, $names, $Source)
+    } catch {
+        Write-TrayLog ((L "Sesli komut: ") + $_.Exception.Message)
+        Invoke-VoiceSound 'Misrecognition'
+        Show-VoiceToast (L 'Mikrofon açılamadı') (L 'Bağlı olduğunu ve Windows iznini denetleyin.') 5
+        Invoke-VoiceSay 'Microphone not available'
+        return
+    }
+    Write-TrayLog ((L 'Dinleme başladı; öndeki: ') + [string](Get-Process -Id $t.VoiceFront -ErrorAction SilentlyContinue).ProcessName)
+    Set-VoiceLook $true
+    Invoke-VoiceSound 'On'
+    $say = @($t.Games)[0]
+    $say = @($t.VoiceMap.Keys | Where-Object { $t.VoiceMap[$_] -eq $say -and $say.Name -like "$_*" } | Sort-Object Length) + @($t.VoiceMap.Keys)
+    Show-VoiceToast (L 'Dinliyorum…') ('"Play {0}"   ·   "Close"' -f $say[0]) 15
+}
+
+# Kısa dokunuşta dinleme sürer ve söz bitince kendiliğinden kapanır; basılı tutmada bırakınca biter.
+function Stop-TrayVoice([switch]$Now) {
+    $t = $script:T
+    if ($null -ne $t.Voice -and ($Now -or ((Get-Date) - $t.VoiceAt).TotalMilliseconds -gt 500)) { $t.Voice.Stop() }
+}
+
+function Start-TrayClose($Game, [int]$Front = 0) {
+    $t = $script:T
+    if (@($script:TrayJobs | Where-Object { $_.Work -eq 'close' }).Count -gt 0) { return }
+    [GamingWindows]::FrontTicket++
+    Set-TrayStatus (L 'Oyun kapatılıyor…') 15
+    $script:TrayJobs += (Start-TrayJob $t.Pool 'close' ([pscustomobject]@{ Game = $Game; Games = @($t.Games); Front = $Front }) $script:SelfPath)
+}
+
+# Zamanlayıcıdan çağrılır: sonuç geldiyse oyunu başlatır; emin değilse önce sorar.
+function Complete-TrayVoice {
+    $t = $script:T
+    if ($null -eq $t.Voice -or -not $t.Voice.TakeResult()) { return }
+    Set-VoiceLook $false
+    if ($t.Voice.Error) { Write-TrayLog ((L "Sesli komut: ") + $t.Voice.Error) }
+    $conf = $t.Voice.Confidence
+    $clip = $t.Voice.Clipped
+    Write-TrayLog ((L "Ses: '{0}' güven {1:N2}, ses düzeyi {2}/1000, bozulma {3}/1000, {4}") -f $t.Voice.Text, $conf, $t.Voice.Peak, $clip, $t.VoiceMic)
+    $verb, $name = ([string]$t.Voice.Text) -split ' ', 2
+    $close = ($verb -in 'close', 'cloze')
+    $front = ($close -and (-not $name -or $name -in 'game', 'the game'))
+    $game = $null
+    if ($name) { $game = $t.VoiceMap[$name] }
+    # Kapatma ilerleme kaybettirebilir: orada biraz daha emin olmak gerekir.
+    $need = $(if ($close) { 0.25 } else { 0.05 })
+    if ($t.Voice.Peak -lt 8) {
+        Invoke-VoiceSound 'Misrecognition'
+        Show-VoiceToast (L 'Ses gelmiyor') (L "Ayarlar'dan mikrofonu değiştirin.") 4
+        Invoke-VoiceSay 'No sound from the microphone'
+    } elseif (($null -eq $game -and -not $front) -or $conf -lt $need) {
+        Invoke-VoiceSound 'Misrecognition'
+        Show-VoiceToast (L 'Anlaşılamadı') $(if ($clip -ge 5) { (L 'Mikrofon sesi çok yüksek, bozuluyor. Windows ses ayarından kısın.') } else { (L 'Örnek: "Play {0}", "Close"') -f @($t.VoiceMap.Keys | Sort-Object Length)[0] }) 4
+        Invoke-VoiceSay 'Not understood'
+    } else {
+        Invoke-VoiceSound 'Off'
+        Start-VoicePlan $close $game $t.VoiceFront
+    }
+}
+
+# --- Tepsi: satır menüsü ve silme -------------------------------------------------
+# Sağ tık, koldaki X ve klavyedeki menü tuşu aynı paneli açar; hepsi kolla da kullanılır.
+
+function Show-TrayMenuPanel([string]$Title, [string]$Text, $Items, [int]$Pick) {
+    $t = $script:T
+    $f = $t.Form
+    $f.FindName('MenuTitle').Text = $Title
+    $f.FindName('MenuText').Text = $Text
+    $f.FindName('MenuText').Visibility = $(if ($Text) { 'Visible' } else { 'Collapsed' })
+    $t.MenuActions = @($Items.Keys)
+    $t.MenuList.Items.Clear()
+    foreach ($label in $Items.Values) {
+        $li = New-Object System.Windows.Controls.ListBoxItem
+        $li.Content = $label
+        $li.HorizontalContentAlignment = 'Center'
+        [void]$t.MenuList.Items.Add($li)
+    }
+    $t.MenuList.SelectedIndex = $Pick
+    $t.MouseAt = [System.Windows.Forms.Cursor]::Position
+    $f.FindName('MenuHost').Visibility = 'Visible'
+    $t.MenuOpen = $true
+}
+
+# Listede ve menüde fare oynayınca altındaki satır odaklanır: fare, klavye ve kol tek odağı paylaşır.
+# Duran fare seçimi değiştirmez (WPF liste kayınca da MouseMove üretir).
+function Select-TrayHover($List, $Source) {
+    $t = $script:T
+    $now = [System.Windows.Forms.Cursor]::Position
+    if ($now -eq $t.MouseAt) { return }
+    $t.MouseAt = $now
+    $hit = [System.Windows.Controls.ItemsControl]::ContainerFromElement($List, $Source)
+    if ($hit -and -not $hit.IsSelected) { $hit.IsSelected = $true }
+}
+
+function Close-TrayMenuPanel {
+    $t = $script:T
+    $t.MenuOpen = $false
+    $t.Form.FindName('MenuHost').Visibility = 'Collapsed'
+}
+
+function Open-TrayRowMenu {
+    $t = $script:T
+    $t.MenuGame = Get-TraySelectedGame
+    if ($null -eq $t.MenuGame) { return }
+    $go = (L 'Başlat')
+    $items = [ordered]@{ launch = $go }
+    if (Get-TrayRunningText ([string]$t.MenuGame.Key)) { $items.launch = (L 'Oyuna geç'); $items.endgame = (L 'Oyunu kapat') }
+    $items.delete = (L 'Listeden sil')
+    $items.cancel = (L 'Vazgeç')
+    Show-TrayMenuPanel ([string]$t.MenuGame.Name) '' $items 0
+}
+
+# Silmeden önce sorar; başta "Vazgeç" seçilidir.
+function Invoke-TrayDeleteSelected {
+    $t = $script:T
+    $t.MenuGame = Get-TraySelectedGame
+    if ($null -eq $t.MenuGame) { return }
+    $msg = (L 'Yalnızca listeden kalkar; oyun dosyaları silinmez.')
+    if ([string]$t.MenuGame.Source -ne 'Manual') { $msg = (L "Listeden gizlenir; tepsi menüsündeki 'Gizlenenleri göster…' ile geri gelir. Oyun dosyaları silinmez.") }
+    Show-TrayMenuPanel ((L "{0} silinsin mi?") -f $t.MenuGame.Name) $msg ([ordered]@{ remove = (L 'Sil'); cancel = (L 'Vazgeç') }) 1
+}
+
+function Invoke-TrayMenuItem {
+    $t = $script:T
+    $i = $t.MenuList.SelectedIndex
+    if ($i -lt 0) { return }
+    $act = $t.MenuActions[$i]
+    $game = $t.MenuGame
+    Close-TrayMenuPanel
+    switch ($act) {
+        'launch' { Start-TrayLaunch $game; Hide-TrayList }
+        'endgame' { Start-TrayClose $game $t.VoiceFront }
+        'delete' { Invoke-TrayDeleteSelected }
+        'remove' { Remove-TrayGame $game }
+    }
+}
+
+# Elle eklenen -> config'den sil, otomatik bulunan -> gizli listeye al. Dosyalara dokunmaz.
+function Remove-TrayGame($Game) {
+    $t = $script:T
+    $r = Remove-GameFromList $Game
+    Set-TrayStatus $r.Message 6
+    if (-not $r.Ok) { return }
     # Hemen listeden düşür; arka planda tazele (eski bir yükleme sonucu geri getirmesin diye -Force).
     $key = [string]$Game.Key
     $t.Games = @($t.Games | Where-Object { [string]$_.Key -ne $key })
+    $t.GamesSig = ''
     Update-TrayGrid -Keep
-    Set-TrayStatus $r.Message 6
     Start-TrayReload -Force
-}
-
-function Invoke-TrayDeleteSelected {
-    $g = $script:T.Grid
-    if ($null -eq $g -or $null -eq $g.CurrentRow -or $null -eq $g.CurrentRow.Tag) { return }
-    Invoke-TrayDeleteGame $g.CurrentRow.Tag
 }
 
 # --- Tepsi: gizlenenleri göster / geri getir (v6.1) -------------------------------
@@ -4449,86 +6810,235 @@ function Invoke-TrayDeleteSelected {
 function Update-HiddenDialogList {
     $t = $script:T
     $t.HidItems = @(Get-HiddenList)
-    $lb = $t.HidList
-    $lb.BeginUpdate()
-    try {
-        $lb.Items.Clear()
-        foreach ($e in $t.HidItems) {
-            [void]$lb.Items.Add(("{0}   [{1}]" -f $e.name, $e.source))
-        }
-    } finally { $lb.EndUpdate() }
-    if ($t.HidItems.Count -eq 0) { $t.HidInfo.Text = 'Gizlenmiş oyun yok.' } else { $t.HidInfo.Text = 'Geri getirmek istediğiniz oyunları seçin.' }
-    $t.HidRestore.Enabled = ($t.HidItems.Count -gt 0)
+    $t.HidList.Items.Clear()
+    foreach ($e in $t.HidItems) { [void]$t.HidList.Items.Add(("{0}   [{1}]" -f $e.name, $e.source)) }
+    if ($t.HidItems.Count -eq 0) { $t.HidInfo.Text = (L 'Gizlenmiş oyun yok.') } else { $t.HidInfo.Text = (L 'Geri getirmek istediğiniz oyunları seçin.') }
+    $t.HidRestore.IsEnabled = ($t.HidItems.Count -gt 0)
 }
 
 function Show-HiddenGamesDialog {
     $t = $script:T
-    if ($t.HidOpen) {
-        try { if ($t.HidForm) { $t.HidForm.Activate() } } catch { }
-        return
-    }
-    $t.HidOpen = $true
-    $c = $t.C
-    $dlg = New-Object System.Windows.Forms.Form
-    try {
-        $dlg.Text = 'Gizlenen oyunlar'
-        $dlg.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedDialog
-        $dlg.MaximizeBox = $false
-        $dlg.MinimizeBox = $false
-        $dlg.ShowInTaskbar = $true
-        $dlg.TopMost = $true
-        $dlg.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
-        $dlg.ClientSize = New-Object System.Drawing.Size(520, 380)
-        $dlg.BackColor = $c.Bg
-        $dlg.ForeColor = $c.Text
-        $dlg.Font = New-Object System.Drawing.Font('Segoe UI', 10)
-        if ($t.Icon) { $dlg.Icon = $t.Icon }
-
-        $info = New-TrayLabel '' 16 14 488 22
-        $lb = New-Object System.Windows.Forms.ListBox
-        $lb.Location = New-Object System.Drawing.Point(16, 42)
-        $lb.Size = New-Object System.Drawing.Size(488, 270)
-        $lb.SelectionMode = [System.Windows.Forms.SelectionMode]::MultiExtended
-        $lb.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
-        $lb.BackColor = $c.Field
-        $lb.ForeColor = $c.Text
-        $btnRestore = New-TrayButton 'Geri getir' 296 330 108 $true
-        $btnClose = New-TrayButton 'Kapat' 416 330 88 $false
-        $btnClose.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-        foreach ($ctl in @($info, $lb, $btnRestore, $btnClose)) { $dlg.Controls.Add($ctl) }
-        $dlg.CancelButton = $btnClose
-
-        $t.HidForm = $dlg
-        $t.HidList = $lb
-        $t.HidInfo = $info
-        $t.HidRestore = $btnRestore
-
-        $btnRestore.Add_Click({
-            try {
-                $tt = $script:T
-                $keys = @()
-                foreach ($i in $tt.HidList.SelectedIndices) { $keys += [string]$tt.HidItems[$i].key }
-                if ($keys.Count -eq 0) { $tt.HidInfo.Text = 'Önce listeden bir oyun seçin.'; return }
-                $n = Remove-HiddenKeys $keys
-                Update-HiddenDialogList
-                $tt.HidChanged = $true
-                $tt.HidInfo.Text = ("{0} oyun geri getirildi." -f $n)
-            } catch { Write-TrayLog ("Geri getir: " + $_.Exception.Message) }
-        })
-        $dlg.Add_HandleCreated({ param($s, $e) Invoke-TrayNativeSafe 'title' $s.Handle ''; Set-TrayWindowIdentity $s })
-        $t.HidChanged = $false
-        Update-HiddenDialogList
-        [void]$dlg.ShowDialog()
-    } finally {
-        $t.HidOpen = $false
-        $t.HidForm = $null
-        try { $dlg.Dispose() } catch { }
-    }
+    if (Test-DialogBusy) { return }
+    $dlg = New-GlassWindow (L 'Gizlenen oyunlar') 540 430 $script:GlassHiddenBody
+    $t.HidList = $dlg.FindName('List')
+    $t.HidInfo = $dlg.FindName('Info')
+    $t.HidRestore = $dlg.FindName('Restore')
+    $t.HidRestore.Add_Click({
+        try {
+            $tt = $script:T
+            $keys = @()
+            for ($i = 0; $i -lt $tt.HidItems.Count; $i++) {
+                if ($tt.HidList.SelectedItems.Contains($tt.HidList.Items[$i])) { $keys += [string]$tt.HidItems[$i].key }
+            }
+            if ($keys.Count -eq 0) { $tt.HidInfo.Text = (L 'Önce listeden bir oyun seçin.'); return }
+            $n = Remove-HiddenKeys $keys
+            Update-HiddenDialogList
+            $tt.HidChanged = $true
+            $tt.HidInfo.Text = ((L "{0} oyun geri getirildi.") -f $n)
+        } catch { Write-TrayLog ((L "Geri getir: ") + $_.Exception.Message) }
+    })
+    $t.HidChanged = $false
+    Update-HiddenDialogList
+    Show-GlassDialog $dlg
     if ($t.HidChanged) {
         $t.HidChanged = $false
-        Show-TrayBalloon 'gaming' 'Gizlenen oyunlar geri getirildi.' $false
+        Show-TrayBalloon 'gaming' (L 'Gizlenen oyunlar geri getirildi.') $false
         Start-TrayReload -Force
     }
+}
+
+# --- Tepsi: kısayol ayarları (v6.2) ------------------------------------------------
+
+
+# --- Tepsi: ana oyun klasörü ------------------------------------------------------
+
+function Select-GamesDir {
+    $t = $script:T
+    $owner = [IntPtr]::Zero
+    if ($null -ne $t.Dialog) { $owner = (New-Object System.Windows.Interop.WindowInteropHelper($t.Dialog)).Handle }
+    return [string][GamingFolderPicker]::Pick($owner, (L 'Oyun klasörünü seçin'), (Get-GamesDir))
+}
+
+# Klasörü kaydeder ve listeyi yeniler. Dönüş: hata metni ya da ''.
+function Set-TrayGamesDir([string]$Dir) {
+    if ($Dir) {
+        $err = Get-GamesDirProblem $Dir
+        if ($err) { return $err }
+    }
+    Save-GamesDir $Dir
+    Set-TrayStatus $(if ($Dir) { (L 'Oyun klasörü okunuyor…') } else { (L 'Oyun klasörü kaldırıldı.') }) 4
+    Start-TrayReload -Force
+    return ''
+}
+
+# İlk açılışta bir kez sorulur; sonra Ayarlar'dan değişir.
+function Show-GamesDirQuestion {
+    if (Test-DialogBusy) { return }
+    $dlg = New-GlassWindow (L 'Oyun klasörünüz var mı?') 500 290 $script:GlassFolderBody
+    $script:T.DirPicked = $false
+    $dlg.FindName('Pick').Add_Click({
+        try {
+            $d = Select-GamesDir
+            if (-not $d) { return }
+            $err = Set-TrayGamesDir $d
+            if ($err) { $script:T.Dialog.FindName('Err').Text = $err; return }
+            $script:T.DirPicked = $true
+            $script:T.Dialog.Close()
+        } catch { Write-TrayLog ((L "Oyun klasörü: ") + $_.Exception.Message) }
+    })
+    $dlg.FindName('Skip').Add_Click({ $script:T.Dialog.Close() })
+    $dlg.Add_PreviewKeyDown({ param($s, $e) if ([string]$e.Key -eq 'Escape') { $e.Handled = $true; $s.Close() } })
+    Show-GlassDialog $dlg
+    if ($script:T.Exiting) { return }
+    if (-not $script:T.DirPicked) { Save-GamesDir '' }
+    Show-TrayList
+}
+
+function Update-ShortcutDialog([string]$Info) {
+    $t = $script:T
+    $t.CaptureKey = $false
+    if ($null -ne $t.Input) { $t.Input.Logic.Capture = $false }
+    $t.KeySet.Content = $(if ($t.Settings.hotkey) { $t.Settings.hotkey } else { (L 'Kapalı') })
+    $t.PadSet.Content = $(if ($t.Settings.pad) { @($t.Settings.pad -split '\+' | ForEach-Object { L $_ }) -join '+' } else { (L 'Kapalı') })
+    $dir = Get-GamesDir
+    $t.DirSet.Content = $(if ($dir) { $dir } else { (L 'Klasör seç…') })
+    $t.MicSet.Content = $(if ($t.VoiceOk) { (Get-VoiceMic).Name } else { (L 'Kullanılamıyor') })
+    if (-not $Info) { $Info = (L 'Değiştirmek için kısayolun üstüne tıklayın. Kolda düğmeler kısa süre birlikte basılı tutulur.') }
+    $t.KeysInfo.Text = $Info
+    $t.LangSet.Content = $(if ($env:GAMING_LANG -eq 'en') { 'Language: English' } else { 'Dil: Türkçe' })
+}
+
+# Kısayolu dener; olursa kaydeder, olmazsa eskisini geri yükler.
+function Set-TrayShortcut([string]$Name, [string]$Text) {
+    $t = $script:T
+    $apply = if ($Name -eq 'pad') { 'Set-TrayPad' } else { 'Set-TrayHotkey' }
+    $err = & $apply $Text
+    if ($err) {
+        [void](& $apply $t.Settings.$Name)
+        Update-ShortcutDialog $err
+        return
+    }
+    $t.Settings.$Name = $Text
+    Save-TraySettings $t.Settings
+    Update-ShortcutDialog (L 'Kaydedildi.')
+}
+
+function Complete-PadCapture([int]$Mask) {
+    if ($null -eq $script:T.PadSet) { return }
+    Set-TrayShortcut 'pad' (ConvertTo-PadText $Mask)
+}
+
+function Complete-KeyCapture($KeyEvent) {
+    $t = $script:T
+    $key = $KeyEvent.Key
+    if ([string]$key -eq 'System') { $key = $KeyEvent.SystemKey }
+    if ([string]$key -match '^(Left|Right)(Ctrl|Alt|Shift)$|^[LR]Win$') { return }
+    if ([string]$key -eq 'Escape') {
+        [void](Set-TrayHotkey $t.Settings.hotkey)
+        Update-ShortcutDialog ''
+        return
+    }
+    $vk = [System.Windows.Input.KeyInterop]::VirtualKeyFromKey($key)
+    $map = Get-HotkeyKeyMap
+    $name = @($map.Keys | Where-Object { $map[$_] -eq $vk }) + 'Desteklenmeyen' | Select-Object -First 1
+    $mods = [string][System.Windows.Input.Keyboard]::Modifiers
+    $parts = @()
+    if ($mods -match 'Control') { $parts += 'Ctrl' }
+    if ($mods -match 'Alt') { $parts += 'Alt' }
+    if ($mods -match 'Shift') { $parts += 'Shift' }
+    $text = (@($parts) + $name) -join '+'
+    Set-TrayShortcut 'hotkey' $text
+}
+
+function Show-ShortcutDialog {
+    $t = $script:T
+    if (Test-DialogBusy) { return }
+    $dlg = New-GlassWindow (L 'Ayarlar') 500 590 $script:GlassKeysBody
+    $t.KeySet = $dlg.FindName('KeySet')
+    $t.PadSet = $dlg.FindName('PadSet')
+    $t.KeysInfo = $dlg.FindName('Info')
+    $t.KeySet.Add_Click({
+        Update-ShortcutDialog (L 'Yeni kısayola basın. Vazgeçmek için Esc.')
+        [void](Set-TrayHotkey '')
+        $script:T.CaptureKey = $true
+        $script:T.KeySet.Content = (L 'Tuşlara basın…')
+    })
+    $t.PadSet.Add_Click({
+        $tt = $script:T
+        if ($tt.CaptureKey) { [void](Set-TrayHotkey $tt.Settings.hotkey) }
+        if ($null -eq $tt.Input -or -not $tt.Input.PadConnected) { Update-ShortcutDialog (L 'Oyun kolu bulunamadı. Kolu bağlayıp yeniden deneyin.'); return }
+        Update-ShortcutDialog (L 'Koldaki düğmelere birlikte basıp bırakın.')
+        $tt.Input.Logic.Capture = $true
+        $tt.PadSet.Content = (L 'Düğmelere basın…')
+    })
+    $dlg.FindName('DirSet').Add_Click({
+        try {
+            $d = Select-GamesDir
+            if ($d) { $err = Set-TrayGamesDir $d; Update-ShortcutDialog $err }
+        } catch { Write-TrayLog ((L "Oyun klasörü: ") + $_.Exception.Message) }
+    })
+    $dlg.FindName('DirOff').Add_Click({ [void](Set-TrayGamesDir ''); Update-ShortcutDialog '' })
+    $t.DirSet = $dlg.FindName('DirSet')
+    $t.LangSet = $dlg.FindName('LangSet')
+    $t.LangChanged = $false
+    $t.LangSet.Add_Click({
+        $script:T.Settings.lang = $(if ($env:GAMING_LANG -eq 'en') { 'tr' } else { 'en' })
+        Save-TraySettings $script:T.Settings
+        $script:T.LangChanged = $true
+        $script:T.Dialog.Close()
+    })
+    $t.MicSet = $dlg.FindName('MicSet')
+    $t.MicSet.IsEnabled = $t.VoiceOk
+    $t.MicSet.Add_Click({
+        try {
+            $names = @([GamingMic]::Names())
+            if ($names.Count -eq 0) { return }
+            $script:T.Settings.mic = $names[((Get-VoiceMic).Index + 1) % $names.Count]
+            Save-TraySettings $script:T.Settings
+            Update-ShortcutDialog ''
+        } catch { Write-TrayLog ((L "Mikrofon seçimi: ") + $_.Exception.Message) }
+    })
+    $dlg.FindName('KeyOff').Add_Click({ Set-TrayShortcut 'hotkey' '' })
+    $dlg.FindName('PadOff').Add_Click({ Set-TrayShortcut 'pad' '' })
+    $dlg.FindName('Defaults').Add_Click({
+        Set-TrayShortcut 'pad' $script:DefaultPad
+        Set-TrayShortcut 'hotkey' $script:DefaultHotkey
+    })
+    $dlg.FindName('Done').Add_Click({ $script:T.Dialog.Close() })
+    $dlg.Add_PreviewKeyDown({
+        param($s, $e)
+        try {
+            if ($script:T.CaptureKey) { $e.Handled = $true; Complete-KeyCapture $e }
+            elseif ([string]$e.Key -eq 'Escape') { $s.Close() }
+        } catch { Write-TrayLog ((L "Kısayol yakalama: ") + $_.Exception.Message) }
+    })
+    Update-ShortcutDialog ''
+    try { Show-GlassDialog $dlg }
+    finally {
+        if ($t.CaptureKey) { [void](Set-TrayHotkey $t.Settings.hotkey) }
+        $t.CaptureKey = $false
+        if ($null -ne $t.Input) { $t.Input.Logic.Capture = $false }
+        $t.PadSet = $null
+    }
+    if ($t.LangChanged) { Update-TrayLang; Show-ShortcutDialog }
+}
+
+# Dil değişti: hazır duran liste ve menü yeni dille yeniden kurulur.
+function Update-TrayLang {
+    $t = $script:T
+    Set-Lang $t.Settings.lang
+    $open = $t.Form.IsVisible
+    if ($open) { Hide-TrayList }
+    $old = $t.Form; $oldMenu = $t.Menu
+    $t.Form = New-TrayListForm
+    $t.Menu = New-TrayMenu
+    if ($null -ne $t.Notify) { $t.Notify.ContextMenuStrip = $t.Menu }
+    $t.Exiting = $true
+    try { $old.Close() } finally { $t.Exiting = $false }
+    if ($oldMenu) { $oldMenu.Dispose() }
+    if ($t.Toast) { $t.Toast.Close(); $t.Toast = $null; $t.ToastUntil = $null }
+    Set-TrayStatus '' 0
+    if ($open) { Show-TrayList } else { Update-TrayGrid; Start-TrayReload }
 }
 
 # --- Tepsi: çıkış, temizlik, ana döngü -------------------------------------------
@@ -4537,7 +7047,7 @@ function Exit-Tray {
     $t = $script:T
     if ($t.Exiting) { return }
     $t.Exiting = $true
-    try { if ($t.AddForm) { $t.AddForm.DialogResult = [System.Windows.Forms.DialogResult]::Cancel } } catch { }
+    try { if ($t.Dialog) { $t.Dialog.Close() } } catch { }
     try { if ($t.Ctx) { $t.Ctx.ExitThread() } } catch { Write-TrayLog ("ExitThread: " + $_.Exception.Message) }
 }
 
@@ -4547,7 +7057,12 @@ function Close-TrayResources {
     try { if ($t.Timer) { $t.Timer.Stop(); $t.Timer.Dispose() } } catch { }
     try { if ($t.Notify) { $t.Notify.Visible = $false; $t.Notify.Dispose() } } catch { }
     try { if ($t.Menu) { $t.Menu.Dispose() } } catch { }
-    try { if ($t.Form) { $t.Form.Dispose() } } catch { }
+    try { if ($t.Input) { $t.Input.Dispose() } } catch { }
+    Stop-VoiceSay
+    try { if ($t.Speaker) { $t.Speaker.Dispose() } } catch { }
+    try { if ($t.Toast) { $t.Toast.Close() } } catch { }
+    try { if ($t.Voice) { $t.Voice.Cancel(); $t.Voice.Dispose() } } catch { }
+    try { if ($t.Form) { $t.Form.Close() } } catch { }
     try { if ($t.Icon) { $t.Icon.Dispose() } } catch { }
     try { if ($t.TrayIcon) { $t.TrayIcon.Dispose() } } catch { }
     try { if ($t.IconSmall) { $t.IconSmall.Dispose() } } catch { }
@@ -4569,7 +7084,7 @@ function New-TrayContextMenu {
             $renderer = New-Object System.Windows.Forms.ToolStripProfessionalRenderer((New-Object GamingTrayDarkColors))
             $renderer.RoundedEdges = $false
             $menu.Renderer = $renderer
-        } catch { Write-TrayLog ("Menü teması: " + $_.Exception.Message) }
+        } catch { Write-TrayLog ((L "Menü teması: ") + $_.Exception.Message) }
     }
     return $menu
 }
@@ -4578,42 +7093,44 @@ function New-TrayMenu {
     $c = $script:T.C
     $menu = New-TrayContextMenu
 
-    $miOpen = New-Object System.Windows.Forms.ToolStripMenuItem('Oyun listesini aç')
+    $miOpen = New-Object System.Windows.Forms.ToolStripMenuItem((L 'Oyun listesini aç'))
     $miOpen.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
-    $miAdd = New-Object System.Windows.Forms.ToolStripMenuItem('Ekle…')
-    $miHidden = New-Object System.Windows.Forms.ToolStripMenuItem('Gizlenenleri göster…')
-    $miAuto = New-Object System.Windows.Forms.ToolStripMenuItem('Windows ile başlat')
-    $miExit = New-Object System.Windows.Forms.ToolStripMenuItem('Çıkış')
+    $miAdd = New-Object System.Windows.Forms.ToolStripMenuItem((L 'Ekle…'))
+    $miKeys = New-Object System.Windows.Forms.ToolStripMenuItem((L 'Ayarlar…'))
+    $miHidden = New-Object System.Windows.Forms.ToolStripMenuItem((L 'Gizlenenleri göster…'))
+    $miAuto = New-Object System.Windows.Forms.ToolStripMenuItem((L 'Windows ile başlat'))
+    $miExit = New-Object System.Windows.Forms.ToolStripMenuItem((L 'Çıkış'))
     $sep1 = New-Object System.Windows.Forms.ToolStripSeparator
     $sep2 = New-Object System.Windows.Forms.ToolStripSeparator
 
-    foreach ($item in @($miOpen, $miAdd, $miHidden, $sep1, $miAuto, $sep2, $miExit)) {
+    foreach ($item in @($miOpen, $miAdd, $miHidden, $miKeys, $sep1, $miAuto, $sep2, $miExit)) {
         $item.ForeColor = $c.Text
         $item.BackColor = $c.Menu
         [void]$menu.Items.Add($item)
     }
     $script:T.MiAuto = $miAuto
 
-    $miOpen.Add_Click({ try { Show-TrayList } catch { Write-TrayLog ("Menü/aç: " + $_.Exception.Message) } })
-    $miAdd.Add_Click({ try { Show-AddGameDialog } catch { Write-TrayLog ("Menü/ekle: " + $_.Exception.Message) } })
-    $miHidden.Add_Click({ try { Show-HiddenGamesDialog } catch { Write-TrayLog ("Menü/gizlenenler: " + $_.Exception.Message) } })
+    $miOpen.Add_Click({ try { Show-TrayList } catch { Write-TrayLog ((L "Menü/aç: ") + $_.Exception.Message) } })
+    $miAdd.Add_Click({ try { Show-AddGameDialog } catch { Write-TrayLog ((L "Menü/ekle: ") + $_.Exception.Message) } })
+    $miKeys.Add_Click({ try { Show-ShortcutDialog } catch { Write-TrayLog ((L "Menü/kısayollar: ") + $_.Exception.Message) } })
+    $miHidden.Add_Click({ try { Show-HiddenGamesDialog } catch { Write-TrayLog ((L "Menü/gizlenenler: ") + $_.Exception.Message) } })
     $miAuto.Add_Click({
         try {
             $dir = $script:SelfDir
             if (Test-TrayAutoStart) {
                 Disable-TrayAutoStart
-                Show-TrayBalloon 'gaming' 'Windows ile başlatma kapatıldı.' $false
+                Show-TrayBalloon 'gaming' (L 'Windows ile başlatma kapatıldı.') $false
             } else {
                 Enable-TrayAutoStart $dir
-                Show-TrayBalloon 'gaming' 'Windows ile başlatma açıldı.' $false
+                Show-TrayBalloon 'gaming' (L 'Windows ile başlatma açıldı.') $false
             }
         } catch {
-            Write-TrayLog ("Menü/otomatik başlat: " + $_.Exception.Message)
-            Show-TrayBalloon 'gaming' ("Ayar değiştirilemedi: " + $_.Exception.Message) $true
+            Write-TrayLog ((L "Menü/otomatik başlat: ") + $_.Exception.Message)
+            Show-TrayBalloon 'gaming' ((L "Ayar değiştirilemedi: ") + $_.Exception.Message) $true
         }
         $script:T.MiAuto.Checked = (Test-TrayAutoStart)
     })
-    $miExit.Add_Click({ try { Exit-Tray } catch { Write-TrayLog ("Menü/çıkış: " + $_.Exception.Message) } })
+    $miExit.Add_Click({ try { Exit-Tray } catch { Write-TrayLog ((L "Menü/çıkış: ") + $_.Exception.Message) } })
     # Menü her açıldığında onay işaretini gerçek duruma eşitle.
     $menu.Add_Opening({ try { $script:T.MiAuto.Checked = (Test-TrayAutoStart) } catch { } })
     return $menu
@@ -4621,15 +7138,15 @@ function New-TrayMenu {
 
 function Invoke-Tray {
     if (-not ($env:OS -match 'Windows')) {
-        throw "Tepsi modu yalnızca Windows'ta çalışır."
+        throw (L "Tepsi modu yalnızca Windows'ta çalışır.")
     }
 
     # WinForms / OpenFileDialog tek iş parçacıklı daire (STA) ister. .vbs zaten -STA verir;
     # elle çalıştırılmışsa kendimizi -STA ile gizli yeniden başlat.
     if ([System.Threading.Thread]::CurrentThread.GetApartmentState() -ne [System.Threading.ApartmentState]::STA) {
         if ($env:GAMING_TRAY_STA -eq '1') {
-            Write-TrayLog 'STA daire kurulamadı; tepsi başlatılamıyor.'
-            throw 'Tepsi modu STA gerektirir (powershell.exe -STA).'
+            Write-TrayLog (L 'STA daire kurulamadı; tepsi başlatılamıyor.')
+            throw (L 'Tepsi modu STA gerektirir (powershell.exe -STA).')
         }
         $env:GAMING_TRAY_STA = '1'
         $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', ('"{0}"' -f $script:SelfPath), '--tray')
@@ -4655,21 +7172,24 @@ function Invoke-Tray {
         ShowEvt = $showEvt; ExitEvt = $exitEvt; Exiting = $false; Building = $false
         Games = @(); Running = $null; Loading = $false; RunningBusy = $false
         LoadedAt = $null; LastRunning = [datetime]::MinValue; PrewarmDone = $false
-        StatusUntil = $null; Native = $false; AddOpen = $false; LoadGen = 0; HidOpen = $false
+        StatusUntil = $null; Native = $false; LoadGen = 0; HintPad = $false
+        Form = $null; Hint = $null; Grid = $null; Notify = $null; Input = $null; Settings = $null; Liquid = $false; Icons = @{}; GamesSig = ''
+        MouseAt = $null; PressKey = ''; MenuOpen = $false; MenuGame = $null; MenuList = $null; MenuActions = @()
+        DialogOpen = $false; Dialog = $null; CaptureKey = $false; PadSet = $null; AddResult = $null; DirSet = $null; DirPicked = $false; DirAsked = $false
+        Voice = $null; VoiceMap = @{}; VoiceOk = $false; VoiceQuiet = $false; VoiceFront = 0; VoiceAt = [datetime]::MinValue; VoiceMic = ''; MicSet = $null; Toast = $null; ToastUntil = $null; VoicePlan = $null; Speaker = $null; LangSet = $null; LangChanged = $false; Menu = $null
     }
     $script:TrayJobs = @()
 
     try {
         # Görev çubuğu kimliği: HİÇBİR pencere oluşturulmadan önce (AppUserModelID).
         Initialize-TrayShell
-        Add-Type -AssemblyName System.Windows.Forms
-        Add-Type -AssemblyName System.Drawing
+        Initialize-TrayUi
         try { [System.Windows.Forms.Application]::EnableVisualStyles() } catch { }
         try { [System.Windows.Forms.Application]::SetCompatibleTextRenderingDefault($false) } catch { }
         [System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Windows.Forms.UnhandledExceptionMode]::CatchException)
         [System.Windows.Forms.Application]::add_ThreadException({
             param($s, $e)
-            Write-TrayLog ("UI hatası: " + $e.Exception.Message)
+            Write-TrayLog ((L "UI hatası: ") + $e.Exception.Message)
         })
 
         Initialize-TrayColors
@@ -4688,7 +7208,7 @@ function Invoke-Tray {
                 $script:T.TrayIcon = New-Object System.Drawing.Icon($iconPath, [System.Windows.Forms.SystemInformation]::SmallIconSize)
                 $script:T.IconSmall = New-Object System.Drawing.Icon($iconPath, [System.Windows.Forms.SystemInformation]::SmallIconSize)
                 $script:T.IconBig = New-Object System.Drawing.Icon($iconPath, [System.Windows.Forms.SystemInformation]::IconSize)
-            } catch { Write-TrayLog ("Simge yüklenemedi: " + $_.Exception.Message) }
+            } catch { Write-TrayLog ((L "Simge yüklenemedi: ") + $_.Exception.Message) }
         }
         if ($null -eq $script:T.TrayIcon) { $script:T.TrayIcon = [System.Drawing.SystemIcons]::Application }
 
@@ -4704,10 +7224,11 @@ function Invoke-Tray {
             param($s, $e)
             try {
                 if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Show-TrayList }
-            } catch { Write-TrayLog ("Tepsi tıklaması: " + $_.Exception.Message) }
+            } catch { Write-TrayLog ((L "Tepsi tıklaması: ") + $_.Exception.Message) }
         })
         $ni.Visible = $true
         $script:T.Notify = $ni
+        Initialize-TrayInput
 
         $timer = New-Object System.Windows.Forms.Timer
         $timer.Interval = 250
@@ -4717,10 +7238,10 @@ function Invoke-Tray {
         $script:T.Ctx = New-Object System.Windows.Forms.ApplicationContext
         Start-TrayReload
         $timer.Start()
-        Write-TrayLog 'Tepsi başladı.'
+        Write-TrayLog (L 'Tepsi başladı.')
         [System.Windows.Forms.Application]::Run($script:T.Ctx)
     } catch {
-        Write-TrayLog ("Tepsi hatası: " + $_.Exception.ToString())
+        Write-TrayLog ((L "Tepsi hatası: ") + $_.Exception.ToString())
         throw
     } finally {
         $script:T.Exiting = $true
@@ -4729,7 +7250,7 @@ function Invoke-Tray {
         try { $mutex.Dispose() } catch { }
         try { $showEvt.Dispose() } catch { }
         try { $exitEvt.Dispose() } catch { }
-        Write-TrayLog 'Tepsi kapandı.'
+        Write-TrayLog (L 'Tepsi kapandı.')
     }
 }
 
@@ -4763,7 +7284,7 @@ function Invoke-Main {
         $dir = (Get-FlagValues $argv @('--installdir') ([ref]$consumed) | Select-Object -First 1)
         try {
             Invoke-InternalTrack -Key $key -Name $name -Exe $exe -InstallDir $dir
-        } catch { }
+        } catch { Write-TrayLog ("Süre takibi (" + $key + "): " + $_.Exception.Message) }
         return
     }
 
@@ -4798,7 +7319,7 @@ function Invoke-Main {
             $tokens = Get-FlagValues $argv @('--remove') ([ref]$consumed)
             $token = $tokens | Select-Object -First 1
             if ([string]::IsNullOrWhiteSpace($token)) {
-                throw "--remove için bir ad veya numara gerekir."
+                throw (L "--remove için bir ad veya numara gerekir.")
             }
             $leftover = @()
             for ($i = 0; $i -lt $argv.Count; $i++) {
@@ -4843,7 +7364,7 @@ function Invoke-Main {
         if ($argv.Count -gt 0) {
             $token = ($argv -join ' ').Trim()
             if ($token.StartsWith('--')) {
-                throw ("Bilinmeyen seçenek: {0}`nYardımcı için: gaming --help" -f $token)
+                throw ((L "Bilinmeyen seçenek: {0}`nYardımcı için: gaming --help") -f $token)
             }
             $games = Sort-GamesByPlaytime (Add-PlaytimeToGames (Get-VisibleGames))
             $resolved = Resolve-GameByToken $games $token
@@ -4855,14 +7376,14 @@ function Invoke-Main {
             if ($filtered.Count -ge 1) {
                 Show-GameTable $filtered
                 if ($filtered.Count -eq 1) {
-                    Write-Host -NoNewline "Bu oyunu başlat? (e/h): " -ForegroundColor Cyan
+                    Write-Host -NoNewline (L "Bu oyunu başlat? (e/h): ") -ForegroundColor Cyan
                     $ans = [Console]::ReadLine()
                     if ($ans -and $ans.Trim() -match '^(e|evet|y|yes)$') {
                         Invoke-LaunchGame $filtered[0]
                     }
                 } else {
                     while ($true) {
-                        Write-Host -NoNewline "Numara veya ad (q = çıkış): " -ForegroundColor Cyan
+                        Write-Host -NoNewline (L "Numara veya ad (q = çıkış): ") -ForegroundColor Cyan
                         $line = [Console]::ReadLine()
                         if ($null -eq $line) { return }
                         $t2 = $line.Trim()
@@ -4886,6 +7407,8 @@ function Invoke-Main {
         exit 1
     }
 }
+
+if ($env:GAMING_LANG -ne 'tr' -and $env:GAMING_LANG -ne 'en') { Set-Lang (Get-TraySettings).lang }
 
 # GAMING_NO_MAIN=1 (testler) veya runspace içindeki $global:GamingNoMain (tepsi iş parçacıkları) ana akışı atlar.
 # Not: tepsi süreci ortam değişkeni ayarlamaz; çocuk süreçler (takipçi, gizleyici) bundan etkilenmesin.

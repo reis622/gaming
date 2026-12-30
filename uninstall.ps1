@@ -20,7 +20,7 @@ $candidates = @(
 $install = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
 
 if (-not $install) {
-    Write-Error "install.ps1 bulunamadı. Bu dosyayı proje klasöründen veya %USERPROFILE%\bin içinden çalıştırın."
+    Write-Error "install.ps1 bulunamadı / not found. Bu dosyayı proje klasöründen veya %USERPROFILE%\bin içinden çalıştırın / Run this file from the project folder or %USERPROFILE%\bin."
     exit 1
 }
 
