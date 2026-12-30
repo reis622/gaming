@@ -21,6 +21,57 @@ $TrayRunName = 'gaming-tray'
 $Here = $PSScriptRoot
 if (-not $Here) { $Here = Split-Path -Parent $MyInvocation.MyCommand.Path }
 
+# Metinler: Türkçe => English. Dil gaming ayarından, yoksa Windows'tan alınır.
+$script:EnglishText = @'
+gaming.ps1 bulunamadı: {0} => gaming.ps1 not found: {0}
+Klasör oluşturuldu: {0} => Folder created: {0}
+{0} bulunamadı; tepsi simgesi varsayılan olacak. => {0} not found; the default tray icon will be used.
+Kurulum tamam. => Installed.
+Komut:       gaming => Command:     gaming
+Veriler:     {0} => Data:        {0}
+Simge:       {0} => Icon:        {0}
+Sarmalayıcı: {0}\gaming.cmd => Wrapper:     {0}\gaming.cmd
+Tepsi:       kurulmadı (-NoTray) => Tray:        not installed (-NoTray)
+Tepsi:       Windows ile otomatik açılır (HKCU Run: {0}) => Tray:        starts with Windows (HKCU Run: {0})
+Şimdi başlatıldı: sağ alttaki simgeye tıklayın. => Started now: click the icon at the bottom right.
+Kullanıcı PATH'ine {0} eklendi (yönetici gerekmez). => {0} added to the user PATH (no administrator needed).
+Yeni bir terminal açın (Hyper, CMD veya PowerShell). Açık pencerelerde 'gaming' görünmeyebilir. => Open a new terminal (Hyper, CMD or PowerShell). 'gaming' may be missing in windows that are already open.
+PATH zaten {0} içeriyor. => PATH already contains {0}.
+Denemek için yeni bir terminalde: => To try it, in a new terminal:
+Tepsi kapatıldı ve Windows ile başlatma kaydı silindi. => The tray was closed and its start-with-Windows entry removed.
+Silindi: {0} => Removed: {0}
+PATH'ten kaldırıldı: {0} (klasör boştu). => Removed from PATH: {0} (the folder was empty).
+{0} içinde başka dosyalar var; PATH olduğu gibi bırakıldı. => {0} holds other files; PATH was left as it is.
+Veriler silindi: {0} => Data deleted: {0}
+Oyun listesi ve süre kayıtları duruyor: {0} => The game list and play times are kept: {0}
+Onları da silmek için:  uninstall.ps1 -Purge => To delete them too:  uninstall.ps1 -Purge
+Kaldırma tamam. => Uninstalled.
+Açık terminalleri kapatıp yeniden açın. => Close and reopen your terminals.
+'@
+$script:English = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::Ordinal)
+foreach ($line in ($script:EnglishText -split "\r?\n")) {
+    $cut = $line.IndexOf(' => ')
+    if ($cut -gt 0) { $script:English[$line.Substring(0, $cut).Replace('\n', "`n")] = $line.Substring($cut + 4).Replace('\n', "`n") }
+}
+
+function L([string]$Text) {
+    if ($script:Lang -ne 'en') { return $Text }
+    $key = $Text.Trim()
+    $en = ''
+    if (-not $key -or -not $script:English.TryGetValue($key, [ref]$en)) { return $Text }
+    return $Text.Replace($key, $en)
+}
+
+function Get-InstallLang {
+    try {
+        $s = Get-Content -LiteralPath (Join-Path $AppDataDir 'settings.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+        if ($s.lang -eq 'tr' -or $s.lang -eq 'en') { return $s.lang }
+    } catch { }
+    if ((Get-UICulture).TwoLetterISOLanguageName -eq 'tr' -or (Get-Culture).TwoLetterISOLanguageName -eq 'tr') { return 'tr' }
+    return 'en'
+}
+$script:Lang = Get-InstallLang
+
 function Write-Info([string]$m) { Write-Host $m -ForegroundColor Cyan }
 function Write-Ok([string]$m)   { Write-Host $m -ForegroundColor Green }
 function Write-WarnMsg([string]$m) { Write-Host $m -ForegroundColor Yellow }
@@ -162,13 +213,16 @@ function Start-TrayApp([string]$Dir) {
 function Install-Gaming {
     $src = Join-Path $Here 'gaming.ps1'
     if (-not (Test-Path -LiteralPath $src)) {
-        throw "gaming.ps1 bulunamadı: $src"
+        throw ((L 'gaming.ps1 bulunamadı: {0}') -f $src)
     }
 
     if (-not (Test-Path -LiteralPath $BinDir)) {
         New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
-        Write-Info "Klasör oluşturuldu: $BinDir"
+        Write-Info ((L 'Klasör oluşturuldu: {0}') -f $BinDir)
     }
+
+    # Eski sürümün tepsisi açıksa önce kapat: açık dosyaları (simge) kilitli tutabilir.
+    if (-not $NoTray) { Stop-TrayApp }
 
     Copy-Item -LiteralPath $src -Destination (Join-Path $BinDir 'gaming.ps1') -Force
     $cmdPath = Join-Path $BinDir 'gaming.cmd'
@@ -188,13 +242,11 @@ function Install-Gaming {
         Copy-Item -LiteralPath $iconSrc -Destination (Join-Path $BinDir $IconName) -Force
         $iconCopied = $true
     } else {
-        Write-WarnMsg "$IconName bulunamadı; tepsi simgesi varsayılan olacak."
+        Write-WarnMsg ((L '{0} bulunamadı; tepsi simgesi varsayılan olacak.') -f $IconName)
     }
 
     $trayStarted = $false
     if (-not $NoTray) {
-        # Eski sürümün tepsisi açıksa kapat; yeni dosyalarla yeniden başlat.
-        Stop-TrayApp
         Enable-TrayAutoStart $BinDir
         $trayStarted = Start-TrayApp $BinDir
     }
@@ -205,30 +257,30 @@ function Install-Gaming {
     }
     Broadcast-Environment
 
-    Write-Ok "Kurulum tamam."
+    Write-Ok (L "Kurulum tamam.")
     Write-Host ""
-    Write-Host "  Komut:       gaming"
-    Write-Host "  Script:      $BinDir\gaming.ps1"
-    Write-Host "  Sarmalayıcı: $BinDir\gaming.cmd"
-    Write-Host "  Veriler:     $AppDataDir"
+    Write-Host (L "  Komut:       gaming")
+    Write-Host ((L '  Script:      {0}\gaming.ps1') -f $BinDir)
+    Write-Host ((L '  Sarmalayıcı: {0}\gaming.cmd') -f $BinDir)
+    Write-Host ((L '  Veriler:     {0}') -f $AppDataDir)
     Write-Host "               (config.json, playtime.json, cache.json, tray.log)"
-    if ($iconCopied) { Write-Host "  Simge:       $BinDir\$IconName" }
+    if ($iconCopied) { Write-Host ((L '  Simge:       {0}') -f "$BinDir\$IconName") }
     if ($NoTray) {
-        Write-Host "  Tepsi:       kurulmadı (-NoTray)"
+        Write-Host (L "  Tepsi:       kurulmadı (-NoTray)")
     } else {
-        Write-Host "  Tepsi:       Windows ile otomatik açılır (HKCU Run: $TrayRunName)"
-        if ($trayStarted) { Write-Host "               Şimdi başlatıldı: sağ alttaki simgeye tıklayın." }
+        Write-Host ((L '  Tepsi:       Windows ile otomatik açılır (HKCU Run: {0})') -f $TrayRunName)
+        if ($trayStarted) { Write-Host (L "               Şimdi başlatıldı: sağ alttaki simgeye tıklayın.") }
     }
     if ($added) {
         Write-Host ""
-        Write-WarnMsg "Kullanıcı PATH'ine $BinDir eklendi (yönetici gerekmez)."
-        Write-WarnMsg "Yeni bir terminal açın (Hyper, CMD veya PowerShell). Açık pencerelerde 'gaming' görünmeyebilir."
+        Write-WarnMsg ((L 'Kullanıcı PATH''ine {0} eklendi (yönetici gerekmez).') -f $BinDir)
+        Write-WarnMsg (L "Yeni bir terminal açın (Hyper, CMD veya PowerShell). Açık pencerelerde 'gaming' görünmeyebilir.")
     } else {
         Write-Host ""
-        Write-Host "PATH zaten $BinDir içeriyor." -ForegroundColor DarkGray
+        Write-Host ((L 'PATH zaten {0} içeriyor.') -f $BinDir) -ForegroundColor DarkGray
     }
     Write-Host ""
-    Write-Host "Denemek için yeni bir terminalde:"
+    Write-Host (L "Denemek için yeni bir terminalde:")
     Write-Host "  gaming" -ForegroundColor Cyan
 }
 
@@ -236,7 +288,7 @@ function Uninstall-Gaming {
     # Tepsiyi kapat, Windows ile başlatma kaydını sil.
     Stop-TrayApp
     Disable-TrayAutoStart
-    Write-Info "Tepsi kapatıldı ve Windows ile başlatma kaydı silindi."
+    Write-Info (L "Tepsi kapatıldı ve Windows ile başlatma kaydı silindi.")
 
     $ourFiles = @(
         (Join-Path $BinDir 'gaming-tray.vbs'),
@@ -249,7 +301,7 @@ function Uninstall-Gaming {
     foreach ($f in $ourFiles) {
         if (Test-Path -LiteralPath $f) {
             Remove-Item -LiteralPath $f -Force
-            Write-Info "Silindi: $f"
+            Write-Info ((L 'Silindi: {0}') -f $f)
         }
     }
 
@@ -259,30 +311,30 @@ function Uninstall-Gaming {
     }
     if ($left.Count -eq 0) {
         if (Remove-UserBinFromPath $BinDir) {
-            Write-Info "PATH'ten kaldırıldı: $BinDir (klasör boştu)."
+            Write-Info ((L 'PATH''ten kaldırıldı: {0} (klasör boştu).') -f $BinDir)
         }
         if (Test-Path -LiteralPath $BinDir) {
             Remove-Item -LiteralPath $BinDir -Force -ErrorAction SilentlyContinue
         }
     } else {
-        Write-WarnMsg "$BinDir içinde başka dosyalar var; PATH olduğu gibi bırakıldı."
+        Write-WarnMsg ((L '{0} içinde başka dosyalar var; PATH olduğu gibi bırakıldı.') -f $BinDir)
     }
 
     if ($Purge) {
         if (Test-Path -LiteralPath $AppDataDir) {
             Remove-Item -LiteralPath $AppDataDir -Recurse -Force
-            Write-Info "Veriler silindi: $AppDataDir"
+            Write-Info ((L 'Veriler silindi: {0}') -f $AppDataDir)
         }
     } else {
         if (Test-Path -LiteralPath $AppDataDir) {
-            Write-Host "Oyun listesi ve süre kayıtları duruyor: $AppDataDir" -ForegroundColor DarkGray
-            Write-Host "Onları da silmek için:  uninstall.ps1 -Purge" -ForegroundColor DarkGray
+            Write-Host ((L 'Oyun listesi ve süre kayıtları duruyor: {0}') -f $AppDataDir) -ForegroundColor DarkGray
+            Write-Host (L "Onları da silmek için:  uninstall.ps1 -Purge") -ForegroundColor DarkGray
         }
     }
 
     Broadcast-Environment
-    Write-Ok "Kaldırma tamam."
-    Write-WarnMsg "Açık terminalleri kapatıp yeniden açın."
+    Write-Ok (L "Kaldırma tamam.")
+    Write-WarnMsg (L "Açık terminalleri kapatıp yeniden açın.")
 }
 
 if ($env:GAMING_INSTALL_NO_MAIN -ne '1') {

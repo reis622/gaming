@@ -6,13 +6,15 @@ The goal is to get into a game as quickly as possible using legitimate means: kn
 
 The terminal interface works in **Hyper, CMD, PowerShell** and other terminals that use PATH.
 
-> **Language note:** the app's user interface (tray menus, list window, dialogs, terminal list) is currently in **Turkish**. This README quotes each Turkish label and gives its English meaning, for example **Ekle** (Add).
+> **Language:** the interface is available in **English** and **Turkish**. It follows Windows (Turkish on a Turkish Windows, English everywhere else). To change it, open **Settings** and click **Language** at the bottom left; the terminal uses the same setting. Voice commands are in English in both.
 
 ## Features
 
 - One list for Steam, Epic, Riot, PSP and manual games, sorted by playtime.
 - **Tray app** that starts with Windows and waits in the notification area, with no console window.
-- Dark game list window with search, keyboard navigation and double-click to launch.
+- Dark Liquid Glass windows that bend what is behind them. The background refreshes two to four times a second while the window is open. The window is left out of screen captures for a moment at each refresh; this pauses when you press PrintScreen or Win+Shift+S. Without a capable graphics card the windows use a solid dark background.
+- A launched game is brought to the front, and a borderless fullscreen game hides the taskbar.
+- Game list window with search, keyboard navigation and one-click launch.
 - **Number search:** type a number in the search box to jump to that entry.
 - **Add game** dialog with a file picker or a typed/pasted path.
 - **Remove / hide** games from the list, with confirmation, and a way to restore hidden games.
@@ -23,6 +25,44 @@ The terminal interface works in **Hyper, CMD, PowerShell** and other terminals t
 - PSP games open in PPSSPP in fullscreen.
 - Playtime tracking for Epic, Riot, PSP and manual games (Steam playtime is read from Steam's own records).
 - Command-line interface: `gaming`, `gaming --add`, `gaming --remove`, `gaming --direct`, `gaming --hidden`, `gaming --unhide`.
+
+## Keyboard and controller shortcuts
+
+While the tray app is running, the game list opens from anywhere:
+
+- **Keyboard:** `Ctrl+Alt+G`. Press it again to hide the list.
+- **Xbox-compatible (XInput) controller:** hold **View + Menu** together for a moment.
+
+With the list open, use the controller: **D-pad / left stick** to move, **LB / RB** to move by 5, **A** to launch, **X** for the game menu (launch / remove), hold **Y** to speak, **B** to close. If the selected game is already running, launching it brings its window to the front instead of starting a second copy.
+
+Both shortcuts can be changed or switched off with the gear button (**Settings**) or the tray menu item: click a shortcut, then press the new keys or controller buttons. They are stored in `%APPDATA%\gaming\settings.json`. If Steam's desktop controller layout is active, Steam may also send its own key presses.
+
+## Voice
+
+- **"Play Sekiro"** or **"Launch Sekiro"** launches a game. A short name works too: "Sekiro" for "Sekiro - Shadows Die Twice".
+- **"Close Sekiro"** closes that game; **"Close"** or **"Close game"** closes the one in front.
+
+Hold **Ctrl+Alt+V** or **View + Y** on the controller while you speak, also during a game; a short press listens until you finish. With the list open, **Y** alone or the microphone icon works too. The list does not open: a small strip at the top of the screen shows what is happening, without taking the focus from the game. The command it understood runs after a 5 second countdown; **Esc**, **B** on the controller, a click on the strip or speaking again cancels it. A fullscreen game can hide that strip, so there a sound marks the start of listening and the result is spoken ("Closing the game in 5 seconds", "Not understood"). This needs an English Windows voice; without one only the sounds play.
+
+Closing asks the game to exit normally. If it is still running after 8 seconds it is ended by force, and **unsaved progress can be lost**. A running game can also be closed from its row menu (**Close game**).
+
+Windows does not let a normal program close, focus or track a game that runs as administrator. If a game is marked "Run as administrator" in its Windows compatibility settings, `gaming` starts it without administrator rights (the Windows setting itself is not changed). A game that truly needs them is started the usual way.
+
+This uses the offline English speech recognition that comes with Windows; without it the microphone icon is hidden. The microphone is on only while listening, and nothing is recorded or sent. It uses the Windows default microphone unless you pick another one in **Settings**. Each attempt writes the recognised words, confidence and sound level to `tray.log`.
+
+## Main games folder
+
+The first time the tray starts it asks whether you keep your games in one folder. If you pick one:
+
+- Each folder in it is one game, and its main `.exe` is found automatically (uninstallers and redistributables are skipped). Loose `.exe` files and shortcuts (`.lnk`) are listed too, using the shortcut's real `.exe`. A folder that only groups several game folders is looked into.
+- The list follows the folder: new games appear and deleted ones disappear when the list opens and every few seconds while it is open.
+- A game you added yourself, or that Steam / Epic / Riot already lists, is not listed twice. A game removed from the list is hidden and does not come back until you restore it.
+
+You can skip this and add games one by one, and you can still add games from anywhere else. Change or remove the folder with the gear button (**Settings**). It is stored as `gamesDir` in `config.json`. The main `.exe` is an estimate; if it is wrong, remove the game and add the right file yourself.
+
+## Adding games by drag and drop
+
+Drop an `.exe`, a shortcut (`.lnk`) or a game folder onto the list window. If the folder holds several games, all of them are added. The **Add a game** window also lists the shortcuts on your desktop. The shortcut's real `.exe` is saved; a shortcut with parameters is kept as it is so that the parameters still apply. Internet shortcuts (`.url`) are not added: installed Steam and Epic games are listed automatically.
 
 ## Requirements
 
@@ -70,14 +110,14 @@ To update an installed copy, just run the installer again. The scripts are copie
 
 When Windows starts, `gaming` waits in the notification area (system tray) at the bottom right, **without opening a console window**.
 
-- **Left-click** opens the dark game list. At the top there is a search box (**Ara…** = Search…). Below it are the columns **#**, **Oyun** (Game), **Kaynak** (Source) and **Süre** (Playtime). The selected row is marked with ▶, and running games are marked `● açık` (running).
-  - **Enter** launches the selected game (the list hides, the tray keeps running). **Esc** hides the list. ↑ ↓ move the selection, typing filters the list, and double-click also launches.
-  - **Number search:** if you type a number, for example `2`, game **#2 of the full, unfiltered list** moves to the top and is selected, so Enter launches it immediately. Games whose names contain those digits follow it. A number that is not in the list (for example `99`) is treated as a normal name search. The **#** column always shows the position in the full list.
-  - At the bottom there are the buttons **Ekle** (Add), **Yenile** (Refresh), **Sil** (Remove) and **Kapat** (Close).
-  - **Removing:** use the **Sil** button, the **Delete** key (when there is no text to delete in the search box), or right-click a row and choose **Sil** (the row menu also has **Başlat** = Launch). You are asked first: **"<name> listeden silinsin mi?"** (Remove <name> from the list?). A manually added game is removed from `config.json` (same as `--remove`). Automatically detected games (Steam / Epic / Riot / PSP) would come back on refresh, so they are stored in `%APPDATA%\gaming\hidden.json` and hidden. **Game files are never deleted.**
-  - **Restoring hidden games:** in the tray menu choose **Gizlenenleri göster…** (Show hidden…), select the games and click **Geri getir** (Restore). From the command line use `gaming --hidden` and `gaming --unhide <number|name|all>`.
-- **Right-click menu of the tray icon:** **Oyun listesini aç** (Open game list) · **Ekle…** (Add…) · **Gizlenenleri göster…** (Show hidden…) · **Windows ile başlat** (Start with Windows, checked = on) · **Çıkış** (Exit). To refresh the list, use the **Yenile** button inside the list window.
-- **Ekle…** opens the **Oyun ekle** (Add game) window. Type or paste a path into the **Dosya yolu** (File path) box, or click **Gözat…** (Browse…) to use the Windows file picker (`*.exe; *.lnk; *.iso; *.cso; *.chd`). The optional **Oyun adı (isteğe bağlı)** (Game name) is taken from the file name if left empty. While you type a path, the window shows **✓ Dosya bulundu** (File found) or **✗ Yol bulunamadı** (Path not found). The same rules as `gaming --add` apply (the same name or the same path is not added twice).
+- **Left-click** opens the game list. Just start typing to search; the search box appears while you type. Each row shows the game's icon, name, store and playtime. The selected game has larger, brighter text, and running games have a green dot.
+  - **Enter** launches the selected game (the list hides, the tray keeps running). **Esc** hides the list. ↑ ↓ move the selection, typing filters the list, and a single left click also launches. The game or menu option under the mouse is selected as you move it. Right-click opens the game menu.
+  - **Number search:** if you type a number, for example `2`, game **#2 of the full, unfiltered list** moves to the top and is selected, so Enter launches it immediately. Games whose names contain those digits follow it. A number that is not in the list (for example `99`) is treated as a normal name search. The number is the position in the full list.
+  - At the bottom there are icons for add, remove, voice, settings and close. The list refreshes itself.
+  - **Removing:** use the bin icon, the **Delete** key (when there is no text to delete in the search box), or open the row menu (right-click, the menu key or **X** on the controller) and choose **Remove from list** (the menu also has **Start**). You are asked first: **"Remove <name>?"**. A manually added game is removed from `config.json` (same as `--remove`). Automatically detected games (Steam / Epic / Riot / PSP) would come back on refresh, so they are stored in `%APPDATA%\gaming\hidden.json` and hidden. **Game files are never deleted.**
+  - **Restoring hidden games:** in the tray menu choose **Show hidden games…**, select the games and click **Restore**. From the command line use `gaming --hidden` and `gaming --unhide <number|name|all>`.
+- **Right-click menu of the tray icon:** **Open the game list** · **Add…** · **Show hidden games…** · **Settings…** · **Start with Windows** (checked = on) · **Exit**.
+- **Add…** opens the **Add a game** window. Type or paste a path into the **File path** box, or click **Browse…** to use the Windows file picker (`*.exe; *.lnk; *.iso; *.cso; *.chd`). The optional **Game name (optional)** is taken from the file name if left empty. While you type a path, the window shows **✓ File found** or **✗ Path not found**. The same rules as `gaming --add` apply (the same name or the same path is not added twice).
 - Only **one copy** of the tray app runs at a time; starting it again brings the existing tray's list to the front.
 - Launching uses the same logic as the terminal version: the silent Epic URI for RDR2 / GTA V, Riot pre-warm and direct launch, PPSSPP `--fullscreen`, launcher skipping and hiding, and playtime tracking. Loading the list and launching a game run **in the background**, so the window does not freeze. If something fails, a notification balloon appears; details go to `%APPDATA%\gaming\tray.log`.
 - When the tray starts, if a Riot game is installed and the Riot Client is not already running, the client is pre-warmed hidden.
@@ -115,7 +155,7 @@ The `--add` path must exist and its extension must be **.exe**, **.lnk**, **.bat
 
 `--remove` only removes **manually added** games. Automatically detected entries (Steam / Epic / Riot / PSP) disappear when they are removed from the store, the client or PPSSPP's recent list; to hide one from `gaming`, use the tray's remove action or the hidden list described above.
 
-In the list you can pick a game by number or name. A partial name such as `gaming rdr` can also be used to filter or launch directly. After a game is launched the list **does not close**; running games are marked `● açık`. You exit only with **q** or **Esc**.
+In the list you can pick a game by number or name. A partial name such as `gaming rdr` can also be used to filter or launch directly. After a game is launched the list **does not close**; running games are marked `● running`. You exit only with **q** or **Esc**.
 
 ## Terminal list and keys
 
@@ -123,12 +163,12 @@ The list opens on an alternate terminal screen (your previous terminal content c
 
 - **↑ / ↓** (or PageUp / PageDown, Home / End): move the selection
 - **Enter:** launches the selected game, shows progress, then returns to the list
-- **Typing to filter:** filters by name instantly; the filter text is shown at the top next to `Ara:` (Search:)
+- **Typing to filter:** filters by name instantly; the filter text is shown at the top next to `Search:`
 - **Number + Enter:** launches that number in the list
 - **D** or **Tab:** shows the executables in that game's install folder; you can save one, or reset the saved choice with **0**
 - **q** (when the filter is empty) or **Esc:** exits (Ctrl+C also restores the screen)
 
-The key hints at the bottom are shown in Turkish on one line. In a terminal where `[Console]::ReadKey` does not work, the classic typing mode is used.
+The key hints at the bottom are shown on one line. In a terminal where `[Console]::ReadKey` does not work, the classic typing mode is used.
 
 ## Launch behaviour
 
@@ -158,7 +198,7 @@ Launchers (Steam, Epic, Riot Client, Rockstar Launcher, EA, Ubisoft and similar)
 
 Epic may show its own window again after the game ends. To reduce this permanently, enable **"Minimize to system tray"** in the Epic Games Launcher settings, so the client stays in the tray instead of coming to the front as a full window.
 
-After you pick a game, progress is shown in the terminal (for example `▸ Launcher gizli başlatılıyor…` = launcher starting hidden, `▸ Oyun yükleniyor… 12 sn` = game loading, 12 s, `✔ Oyun açıldı` = game started). If the process does not appear, a timeout message is shown; press Esc to return to the list. Playtime tracking continues in the background.
+After you pick a game, progress is shown in the terminal (for example `▸ Starting the launcher hidden…`, `▸ Loading the game… 12 s`, `✔ Game started`). If the process does not appear, a timeout message is shown; press Esc to return to the list. Playtime tracking continues in the background.
 
 Some games **do not start** without Steam, Epic, Riot or the publisher's launcher. The tool does not remove protections; this is not a DRM bypass.
 
@@ -168,7 +208,7 @@ The **PSP** source appears in the list if PPSSPP is installed. If PPSSPP is not 
 
 - **PPSSPP location:** the registry (App Paths / Uninstall), `PATH` and common folders (`Program Files\PPSSPP`, `%LOCALAPPDATA%\Programs\PPSSPP`, `C:\PPSSPP` …). `PPSSPPWindows64.exe` is preferred, otherwise `PPSSPPWindows.exe`.
 - **Games:** the `[Recent]` list in `ppsspp.ini` (`Documents\PPSSPP\PSP\SYSTEM\ppsspp.ini`, or `memstick\PSP\SYSTEM\ppsspp.ini` in a portable install) and the `.iso`, `.cso`, `.chd` files in the folder given by `CurrentDirectory` in the ini. Missing files are skipped; the same image appears once.
-- **Launch:** `PPSSPPWindows64.exe --fullscreen "<iso>"`. Whether it is running (`● açık`) is detected from the image path on PPSSPP's command line; a game opened manually from inside PPSSPP may not be marked.
+- **Launch:** `PPSSPPWindows64.exe --fullscreen "<iso>"`. Whether it is running (`● running`) is detected from the image path on PPSSPP's command line; a game opened manually from inside PPSSPP may not be marked.
 - **Playtime:** like Epic / Riot, a background tracker watches the PPSSPP process.
 - `.iso` / `.cso` files added with `gaming --add` are also opened with PPSSPP; if the same file was also found automatically, the manually added entry is shown.
 
@@ -195,6 +235,7 @@ Game data is **not stored next to the script**, but here:
   playtime.json    Tracked playtime (Epic / Riot / manual; Steam fallback)
   cache.json       Steam / Epic / Riot discovery cache
   hidden.json      Automatically detected games hidden from the list; restore with --unhide or from the tray
+  settings.json    Keyboard and controller shortcuts
   tray.log         Error/event log of the tray app (reset when it exceeds 200 KB)
 ```
 
@@ -231,4 +272,8 @@ Icon: Leonid Tsvetkov (CC Attribution) — https://www.figma.com/@Leonid
 **This project has not been tested on real Windows hardware yet.**
 
 - **Automatically tested on Linux (pwsh 7):** script syntax, the existing test fixtures, argument joining (`--add` / `--name`), manual add and remove rules, the hide/restore list (`hidden.json`, `--hidden`, `--unhide`), number search ordering, the `.vbs` and Run-entry texts, the background job (runspace) helpers, the icon file sizes and pixel layout, and **compiling** (not running) the taskbar-identity C# code.
-- **Not tested on Windows:** the tray icon, the WinForms windows (the Sil / Remove button, the Delete key, the row right-click menu, the hidden-games window), the file picker, registry writing, install/uninstall, autostart, and the taskbar icon/identity. These parts were written and reviewed by reading the code, but were not run and verified in this environment. If something goes wrong, look at `%APPDATA%\gaming\tray.log`.
+- **Not tested on Windows:** the tray icon, the WinForms windows (the Remove button, the Delete key, the row right-click menu, the hidden-games window), the file picker, registry writing, install/uninstall, autostart, and the taskbar icon/identity. These parts were written and reviewed by reading the code, but were not run and verified in this environment. If something goes wrong, look at `%APPDATA%\gaming\tray.log`.
+
+## Credits
+
+The glass effect is adapted from [Vitral](https://github.com/1iFabi/vitral) (its MIT-licensed `smooth-compose` part), [puw_notch](https://github.com/erikpuw/puw_notch) and [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass). Licences: [THIRD-PARTY.md](THIRD-PARTY.md).
