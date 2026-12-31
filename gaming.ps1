@@ -141,6 +141,7 @@ Birden çok oyun açık. "Close" ve oyunun adını söyleyin. => More than one g
 Açık bir oyun bulunamadı. => No running game found.
 {0} yönetici olarak çalışıyor; Windows kapatmaya izin vermiyor. Oyunu buradan başlatırsanız kapatılabilir. => {0} is running as administrator; Windows does not allow closing it. It can be closed if you start it from here.
 {0} zaten açık değil. => {0} is not running.
+{0} zaten açık. => {0} is already running.
 {0} kapatıldı. => {0} closed.
 Windows izin vermedi; oyun yönetici olarak çalışıyor olabilir. => Windows did not allow it; the game may be running as administrator.
 {0} zorla kapatıldı. => {0} was forced to close.
@@ -4820,11 +4821,14 @@ public sealed class GamingVoice : IDisposable
         GrammarBuilder play = new GrammarBuilder(new Choices("play", "launch", "lunch")), close = new GrammarBuilder(new Choices("close", "cloze"));
         play.Culture = close.Culture = en;
         play.Append(new Choices(names));
+        // Yalnızca oyunun adı: bu seçenek olmazsa motor adı "close <ad>" kalıbına da uydurabilir.
+        GrammarBuilder only = new GrammarBuilder(new Choices(names));
+        only.Culture = en;
         List<string> what = new List<string>(openNames);
         what.Add("game");
         what.Add("the game");
         close.Append(new GrammarBuilder(new Choices(what.ToArray())), 0, 1); // tek başına "close" da olur
-        GrammarBuilder g = new GrammarBuilder(new Choices(play, close));
+        GrammarBuilder g = new GrammarBuilder(new Choices(play, close, only));
         g.Culture = en;
         engine.UnloadAllGrammars();
         engine.LoadGrammar(new Grammar(g));
@@ -6160,7 +6164,7 @@ function Complete-TrayJob($Res) {
             $t.RunningBusy = $false
             if (-not $Res.Error) {
                 foreach ($o in $Res.Output) {
-                    if ($o -is [hashtable]) { $t.Running = $o; Update-TrayRunning; break }
+                    if ($o -is [hashtable]) { $t.Running = $o; $t.RunningAt = $job.Started; Update-TrayRunning; break }
                 }
             }
         }
@@ -6577,7 +6581,7 @@ function Update-VoicePlan {
 }
 
 # --- Tepsi: sesli komut -----------------------------------------------------------
-# "Play / Launch <oyun>", "Close <oyun>", "Close". Dinleme: Ctrl+Alt+V, kolda View+Y (listede Y) veya simge.
+# "Play / Launch <oyun>", "<oyun>", "Close <oyun>", "Close". Dinleme: Ctrl+Alt+V, kolda View+Y (listede Y) veya simge.
 # Liste açılmaz: üstteki şerit gösterir, tam ekran oyunda işaret sesleri çalar ve sonuç sesle söylenir.
 
 # Söylenebilecek adlar -> oyun. "Sekiro - Shadows Die Twice" için "Sekiro" da olur; iki oyuna uyan kısa ad atılır.
@@ -6640,6 +6644,7 @@ function Start-TrayVoice($Source = $null) {
     $t.VoiceFront = [GamingWindows]::ForegroundPid()
     $t.VoiceQuiet = (-not $t.Form.IsVisible -and [GamingWindows]::FullscreenInFront())
     $t.VoiceAt = Get-Date
+    $t.VoiceHeard = $null
     if ($null -ne $t.VoicePlan) { Clear-VoicePlan }
     Stop-VoiceSay
     if ($t.MenuOpen) { Close-TrayMenuPanel }
@@ -6663,6 +6668,12 @@ function Start-TrayVoice($Source = $null) {
         return
     }
     Write-TrayLog ((L 'Dinleme başladı; öndeki: ') + [string](Get-Process -Id $t.VoiceFront -ErrorAction SilentlyContinue).ProcessName)
+    # Söz bitene kadar hangi oyunların açık olduğu öğrenilir.
+    if ($t.Pool -and -not $t.RunningBusy) {
+        $t.RunningBusy = $true
+        $t.LastRunning = Get-Date
+        $script:TrayJobs += (Start-TrayJob $t.Pool 'running' @($t.Games) $script:SelfPath)
+    }
     Set-VoiceLook $true
     Invoke-VoiceSound 'On'
     $say = @($t.Games)[0]
@@ -6684,9 +6695,42 @@ function Start-TrayClose($Game, [int]$Front = 0) {
     $script:TrayJobs += (Start-TrayJob $t.Pool 'close' ([pscustomobject]@{ Game = $Game; Games = @($t.Games); Front = $Front }) $script:SelfPath)
 }
 
-# Zamanlayıcıdan çağrılır: sonuç geldiyse oyunu başlatır; emin değilse önce sorar.
+# Anlaşılan komutu oyunun gerçek durumuyla karşılaştırır: yapılacak iş yoksa geri saymadan söyler.
+function Resolve-VoiceHeard {
+    $t = $script:T
+    $h = $t.VoiceHeard
+    if ($null -eq $h) { return }
+    # Tarama sürüyorsa kısa süre bekle; gelmezse durum bilinmiyor sayılır ve geri sayım yapılır.
+    if ($t.RunningBusy -and ((Get-Date) - $h.At).TotalSeconds -lt 2) { return }
+    $t.VoiceHeard = $null
+    $known = ($null -ne $t.Running -and $t.RunningAt -ge $t.VoiceAt.AddSeconds(-3))
+    $open = $(if (-not $known) { $null } elseif ($h.Game) { [bool]$t.Running[[string]$h.Game.Key] } else { @($t.Running.Values | Where-Object { $_ }).Count -gt 0 })
+    if ($h.Close) {
+        if (@($script:TrayJobs | Where-Object { $_.Work -eq 'close' }).Count -gt 0) { Show-VoiceToast (L 'Oyun kapatılıyor…') '' 3; return }
+        if ($open -eq $false) {
+            $msg = $(if ($h.Game) { (L '{0} zaten açık değil.') -f $h.Game.Name } else { (L 'Açık bir oyun bulunamadı.') })
+            Write-TrayLog $msg
+            Show-VoiceToast $msg '' 3
+            Invoke-VoiceSay $(if ($h.Game) { '{0} is not running' -f $h.Game.Name } else { 'No game is running' })
+            return
+        }
+    } elseif ($open) {
+        # Yeni kopya açılmaz, penceresi öne gelir; beklemeye gerek yok.
+        $msg = (L '{0} zaten açık.') -f $h.Game.Name
+        Write-TrayLog $msg
+        Show-VoiceToast $msg '' 3
+        Invoke-VoiceSay ('{0} is already running' -f $h.Game.Name)
+        Start-TrayLaunch $h.Game
+        if ($t.Form.IsVisible) { Hide-TrayList }
+        return
+    }
+    Start-VoicePlan $h.Close $h.Game $h.Front
+}
+
+# Zamanlayıcıdan çağrılır: söz bittiyse komutu çözer.
 function Complete-TrayVoice {
     $t = $script:T
+    Resolve-VoiceHeard
     if ($null -eq $t.Voice -or -not $t.Voice.TakeResult()) { return }
     Set-VoiceLook $false
     if ($t.Voice.Error) { Write-TrayLog ((L "Sesli komut: ") + $t.Voice.Error) }
@@ -6696,10 +6740,14 @@ function Complete-TrayVoice {
     $verb, $name = ([string]$t.Voice.Text) -split ' ', 2
     $close = ($verb -in 'close', 'cloze')
     $front = ($close -and (-not $name -or $name -in 'game', 'the game'))
+    # Fiilsiz oyun adı = başlat.
+    $bare = ($t.Voice.Text -and $t.VoiceMap.ContainsKey([string]$t.Voice.Text))
+    if ($bare) { $close = $false; $front = $false; $name = [string]$t.Voice.Text }
     $game = $null
     if ($name) { $game = $t.VoiceMap[$name] }
     # Kapatma ilerleme kaybettirebilir: orada biraz daha emin olmak gerekir.
-    $need = $(if ($close) { 0.25 } else { 0.05 })
+    # Tek başına ad, gürültüyle daha kolay karışır.
+    $need = $(if ($bare) { 0.3 } elseif ($close) { 0.25 } else { 0.05 })
     if ($t.Voice.Peak -lt 8) {
         Invoke-VoiceSound 'Misrecognition'
         Show-VoiceToast (L 'Ses gelmiyor') (L "Ayarlar'dan mikrofonu değiştirin.") 4
@@ -6710,7 +6758,8 @@ function Complete-TrayVoice {
         Invoke-VoiceSay 'Not understood'
     } else {
         Invoke-VoiceSound 'Off'
-        Start-VoicePlan $close $game $t.VoiceFront
+        $t.VoiceHeard = [pscustomobject]@{ Close = $close; Game = $game; Front = $t.VoiceFront; At = (Get-Date) }
+        Resolve-VoiceHeard
     }
 }
 
@@ -7170,7 +7219,7 @@ function Invoke-Tray {
 
     $script:T = @{
         ShowEvt = $showEvt; ExitEvt = $exitEvt; Exiting = $false; Building = $false
-        Games = @(); Running = $null; Loading = $false; RunningBusy = $false
+        Games = @(); Running = $null; RunningAt = [datetime]::MinValue; VoiceHeard = $null; Loading = $false; RunningBusy = $false
         LoadedAt = $null; LastRunning = [datetime]::MinValue; PrewarmDone = $false
         StatusUntil = $null; Native = $false; LoadGen = 0; HintPad = $false
         Form = $null; Hint = $null; Grid = $null; Notify = $null; Input = $null; Settings = $null; Liquid = $false; Icons = @{}; GamesSig = ''

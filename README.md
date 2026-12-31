@@ -39,10 +39,10 @@ Both shortcuts can be changed or switched off with the gear button (**Settings**
 
 ## Voice
 
-- **"Play Sekiro"** or **"Launch Sekiro"** launches a game. A short name works too: "Sekiro" for "Sekiro - Shadows Die Twice".
+- **"Play Sekiro"** or **"Launch Sekiro"** launches a game; the name alone ("Sekiro") does the same. A short name works too: "Sekiro" for "Sekiro - Shadows Die Twice".
 - **"Close Sekiro"** closes that game; **"Close"** or **"Close game"** closes the one in front.
 
-Hold **Ctrl+Alt+V** or **View + Y** on the controller while you speak, also during a game; a short press listens until you finish. With the list open, **Y** alone or the microphone icon works too. The list does not open: a small strip at the top of the screen shows what is happening, without taking the focus from the game. The command it understood runs after a 5 second countdown; **Esc**, **B** on the controller, a click on the strip or speaking again cancels it. A fullscreen game can hide that strip, so there a sound marks the start of listening and the result is spoken ("Closing the game in 5 seconds", "Not understood"). This needs an English Windows voice; without one only the sounds play.
+Hold **Ctrl+Alt+V** or **View + Y** on the controller while you speak, also during a game; a short press listens until you finish. With the list open, **Y** alone or the microphone icon works too. The list does not open: a small strip at the top of the screen shows what is happening, without taking the focus from the game. The command it understood runs after a 5 second countdown; **Esc**, **B** on the controller, a click on the strip or speaking again cancels it. If there is nothing to do, it says so at once instead of counting down: closing a game that is not running, or launching one that already is (its window is brought to the front). A fullscreen game can hide that strip, so there a sound marks the start of listening and the result is spoken ("Closing the game in 5 seconds", "Not understood"). This needs an English Windows voice; without one only the sounds play.
 
 Closing asks the game to exit normally. If it is still running after 8 seconds it is ended by force, and **unsaved progress can be lost**. A running game can also be closed from its row menu (**Close game**).
 

@@ -104,7 +104,7 @@ try {
         Assert-Equal 'Ctrl+Alt+G|View+Menu' "$((Get-TraySettings).hotkey)|$((Get-TraySettings).pad)"
     }
 
-    $script:T = @{ Hint = $null; Dialog = $null; Notify = $null; Shell = $false; Icons = @{}; MouseAt = $null; PressKey = ''; Voice = $null; VoiceMap = @{}; VoiceOk = $false; VoiceQuiet = $false; VoiceFront = 0; VoiceAt = [datetime]::MinValue; VoiceMic = ''; Toast = $null; ToastUntil = $null; VoicePlan = $null; Speaker = $null; LangSet = $null; LangChanged = $false; Menu = $null; Settings = $null; StatusUntil = $null; MenuOpen = $false; DialogOpen = $false; Input = $null }
+    $script:T = @{ Hint = $null; Dialog = $null; Notify = $null; Shell = $false; Icons = @{}; MouseAt = $null; PressKey = ''; Voice = $null; VoiceMap = @{}; VoiceOk = $false; VoiceQuiet = $false; VoiceFront = 0; VoiceAt = [datetime]::MinValue; VoiceMic = ''; Toast = $null; ToastUntil = $null; VoicePlan = $null; VoiceHeard = $null; Pool = $null; Running = $null; RunningBusy = $false; RunningAt = [datetime]::MinValue; LastRunning = [datetime]::MinValue; Speaker = $null; LangSet = $null; LangChanged = $false; Menu = $null; Settings = $null; StatusUntil = $null; MenuOpen = $false; DialogOpen = $false; Input = $null }
     Initialize-TrayUi
     Test-Case 'Cam gölgelendiricisi derlenir' { Assert-Equal $true $script:T.Liquid }
 
@@ -209,7 +209,7 @@ try {
             $t.Games = @('Sekiro - Shadows Die Twice', 'Trepang2', 'Hollow Knight' | ForEach-Object { [pscustomobject]@{ Key = "k:$_"; Name = $_; Source = 'Manual'; Exe = ''; PlayLabel = '' } })
             Update-TrayGrid
             $tts = New-Object System.Speech.Synthesis.SpeechSynthesizer
-            foreach ($c in @(@('play Sekiro', 'k:Sekiro - Shadows Die Twice'), @('launch Trepang', 'k:Trepang2'), @('play Hollow Knight', 'k:Hollow Knight'), @('close Trepang', 'kapat k:Trepang2'), @('close the game', 'kapat öndeki'), @('close', 'kapat öndeki'), @('hello', ''))) {
+            foreach ($c in @(@('play Sekiro', 'k:Sekiro - Shadows Die Twice'), @('launch Trepang', 'k:Trepang2'), @('play Hollow Knight', 'k:Hollow Knight'), @('Sekiro', 'k:Sekiro - Shadows Die Twice'), @('Trepang', 'k:Trepang2'), @('Hollow Knight', 'k:Hollow Knight'), @('close Sekiro', 'kapat k:Sekiro - Shadows Die Twice'), @('close Trepang', 'kapat k:Trepang2'), @('close the game', 'kapat öndeki'), @('close', 'kapat öndeki'), @('hello', ''))) {
                 # Kısık mikrofon: ses düzeyi düşük, sonunda sessizlik var.
                 $ms = New-Object System.IO.MemoryStream
                 $tts.Volume = 12
@@ -238,6 +238,22 @@ try {
             Invoke-TrayInputAction 'voicecancel'
             Update-VoicePlan
             Assert-Equal 'True|0' "$($null -eq $t.VoicePlan)|$($script:Launched.Count)"
+            # Durum biliniyorsa boşuna geri saymaz: kapalı oyunu kapatmaz, açık olanı hemen öne getirir.
+            $t.VoiceAt = Get-Date; $t.RunningAt = Get-Date
+            foreach ($c in @(@($true, 0, $false, 'False|'), @($true, 0, $true, 'True|'), @($true, -1, $false, 'False|'), @($true, -1, $true, 'True|'), @($false, 0, $false, 'True|'), @($false, 0, $true, 'False|k:Sekiro - Shadows Die Twice'))) {
+                $script:Launched = @()
+                $g = $(if ($c[1] -ge 0) { $t.Games[$c[1]] } else { $null })
+                $t.Running = @{ 'k:Sekiro - Shadows Die Twice' = $c[2]; 'k:Trepang2' = $false }
+                $t.VoiceHeard = [pscustomobject]@{ Close = $c[0]; Game = $g; Front = 0; At = (Get-Date) }
+                $t.RunningBusy = $true
+                Resolve-VoiceHeard
+                Assert-Equal $true ($null -ne $t.VoiceHeard)   # tarama bitmeden karar yok
+                $t.RunningBusy = $false
+                Resolve-VoiceHeard
+                Assert-Equal "$($c[0]) $($c[1]) $($c[2]) $($c[3])" "$($c[0]) $($c[1]) $($c[2]) $($null -ne $t.VoicePlan)|$($script:Launched -join ',')"
+                Clear-VoicePlan
+            }
+            $t.Running = $null
             # Tam ekran oyunda sonuç sesle söylenir, masaüstünde söylenmez.
             $said = New-Object System.Collections.ArrayList
             $t.Speaker = New-Object psobject -Property @{ Said = $said }
